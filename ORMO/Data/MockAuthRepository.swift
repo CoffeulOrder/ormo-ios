@@ -19,9 +19,13 @@ struct MockAuthRepository: AuthRepository {
         }
 
         LocalStore.shared.login(email: account.email)
+        // RootView가 세션을 TokenStore 기준으로 판단하므로, Mock 모드에서도 토큰을 남겨
+        // 자동 로그인이 실서버와 똑같이 동작하게 한다(값 자체는 쓰이지 않는 자리채움).
+        TokenStore.shared.save(accessToken: "mock-access-token", refreshToken: "mock-refresh-token")
     }
 
     func logout() async throws {
         LocalStore.shared.logout()
+        TokenStore.shared.clear()
     }
 }

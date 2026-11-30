@@ -23,7 +23,10 @@ struct MyInfoView: View {
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
-        .task { await viewModel.loadProfileIfNeeded() }
+        .task {
+            await viewModel.loadProfileIfNeeded()
+            await viewModel.refreshOngoingOrderCount()
+        }
         .alertDialogOverlay(isPresented: $viewModel.isLogoutDialogVisible) {
             AlertDialog(
                 title: "로그아웃할까요?",
