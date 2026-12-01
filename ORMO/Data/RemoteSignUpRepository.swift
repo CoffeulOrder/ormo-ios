@@ -14,9 +14,13 @@ struct RemoteSignUpRepository: SignUpRepository {
 
     private struct CompleteSignUpBody: Encodable {
         let verificationToken: String
-        let name: String
+        let nickname: String
         let password: String
         let agreements: [AgreementItemBody]
+    }
+
+    private struct ValidateNicknameBody: Encodable {
+        let nickname: String
     }
 
     private struct CompleteSignUpResponseData: Decodable {
@@ -50,10 +54,28 @@ struct RemoteSignUpRepository: SignUpRepository {
         }
     }
 
-    func completeSignUp(verificationToken: String, name: String, password: String) async throws {
+    func validateNickname(_ nickname: String) async throws {
+        let endpoint = Endpoint(
+            method: .post,
+            path: "/api/v1/members/nickname/validate",
+            body: ValidateNicknameBody(nickname: nickname),
+            requiresAuth: false
+        )
+        do {
+            try await APIClient.shared.send(endpoint)
+        } catch let error as APIError {
+            switch error.serverCode {
+            case "C001": throw NicknameValidationFailure.invalid
+            case "U006": throw NicknameValidationFailure.alreadyInUse
+            default: throw error
+            }
+        }
+    }
+
+    func completeSignUp(verificationToken: String, nickname: String, password: String) async throws {
         let body = CompleteSignUpBody(
             verificationToken: verificationToken,
-            name: name,
+            nickname: nickname,
             password: password,
             agreements: [
                 AgreementItemBody(type: "SERVICE", version: Self.termsVersion, agreed: true),
@@ -66,10 +88,11 @@ struct RemoteSignUpRepository: SignUpRepository {
             let data: CompleteSignUpResponseData = try await APIClient.shared.send(endpoint, decodingDataAs: CompleteSignUpResponseData.self)
             TokenStore.shared.save(accessToken: data.accessToken, refreshToken: data.refreshToken)
         } catch let error as APIError {
-            if error.serverCode == "EV008" {
-                throw SignUpCompletionFailure(requiresReverification: true)
+            switch error.serverCode {
+            case "EV008": throw SignUpCompletionFailure(requiresReverification: true)
+            case "U006": throw NicknameValidationFailure.alreadyInUse
+            default: throw error
             }
-            throw error
         }
     }
 }

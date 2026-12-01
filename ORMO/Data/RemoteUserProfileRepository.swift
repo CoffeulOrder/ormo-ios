@@ -7,6 +7,7 @@ struct RemoteUserProfileRepository: UserProfileRepository {
 
     private struct ProfileResponseData: Decodable {
         let name: String
+        let nickname: String?
         let email: String
         let school: SchoolData
     }
@@ -16,6 +17,11 @@ struct RemoteUserProfileRepository: UserProfileRepository {
         let newPassword: String
     }
 
+    private struct RenewedSessionData: Decodable {
+        let accessToken: String
+        let refreshToken: String
+    }
+
     private struct WithdrawBody: Encodable {
         let password: String
     }
@@ -23,7 +29,7 @@ struct RemoteUserProfileRepository: UserProfileRepository {
     func fetchProfile() async throws -> UserProfile {
         let endpoint = Endpoint(method: .get, path: "/api/v1/members/me")
         let data: ProfileResponseData = try await APIClient.shared.send(endpoint, decodingDataAs: ProfileResponseData.self)
-        return UserProfile(name: data.name, email: data.email, schoolName: data.school.name)
+        return UserProfile(name: data.nickname ?? data.name, email: data.email, schoolName: data.school.name)
     }
 
     func changePassword(currentPassword: String, newPassword: String) async throws {
@@ -34,7 +40,8 @@ struct RemoteUserProfileRepository: UserProfileRepository {
         )
 
         do {
-            try await APIClient.shared.send(endpoint)
+            let session = try await APIClient.shared.send(endpoint, decodingDataAs: RenewedSessionData.self)
+            TokenStore.shared.save(accessToken: session.accessToken, refreshToken: session.refreshToken)
         } catch let error as APIError {
             if error.serverCode == "U004" {
                 throw ChangePasswordFailure(isCurrentPasswordInvalid: true)

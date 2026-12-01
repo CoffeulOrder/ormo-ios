@@ -6,7 +6,6 @@ import Foundation
 struct RemoteLiveOrderRepository: LiveOrderRepository {
     private static let pollIntervalSeconds: UInt64 = 5
     private static let maxVisibleOrders = 3
-    private static let pickupWindowMinutes = 20
 
     private struct OrderListItemData: Decodable {
         let orderId: Int
@@ -24,7 +23,8 @@ struct RemoteLiveOrderRepository: LiveOrderRepository {
     }
 
     private struct OrderDetailData: Decodable {
-        let aheadCount: Int
+        let aheadCount: Int?
+        let pickupDeadline: String?
         let timeline: TimelineData
     }
 
@@ -92,8 +92,11 @@ struct RemoteLiveOrderRepository: LiveOrderRepository {
         guard let detail = try? await APIClient.shared.send(detailEndpoint, decodingDataAs: OrderDetailData.self) else { return nil }
 
         var pickupDeadlineText = ""
-        if stage == .readyForPickup, let readyAt = APIDateParsing.date(detail.timeline.readyAt) {
-            let deadline = Calendar.current.date(byAdding: .minute, value: pickupWindowMinutes, to: readyAt) ?? readyAt
+        if stage == .readyForPickup,
+           let deadline = Order.resolvePickupDeadline(
+               serverDeadline: APIDateParsing.date(detail.pickupDeadline),
+               readyAt: APIDateParsing.date(detail.timeline.readyAt)
+           ) {
             pickupDeadlineText = "\(pickupTimeFormatter.string(from: deadline))까지 받아주세요"
         }
 
@@ -102,7 +105,7 @@ struct RemoteLiveOrderRepository: LiveOrderRepository {
             pickupNumber: item.pickupNo ?? 0,
             storeName: item.storeName,
             stage: stage,
-            queueCount: detail.aheadCount,
+            queueCount: detail.aheadCount ?? 0,
             pickupDeadlineText: pickupDeadlineText
         )
     }

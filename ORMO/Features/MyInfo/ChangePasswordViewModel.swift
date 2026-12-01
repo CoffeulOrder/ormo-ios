@@ -16,6 +16,7 @@ final class ChangePasswordViewModel {
     var isSameAsCurrentPassword = false
     var isSubmitting = false
     var isCompleted = false
+    var didFail = false
 
     private let repository: UserProfileRepository
 
@@ -59,11 +60,14 @@ final class ChangePasswordViewModel {
 
         do {
             try await repository.changePassword(currentPassword: currentPassword, newPassword: password)
+            currentPassword = ""
+            password = ""
+            passwordConfirmation = ""
             isCompleted = true
         } catch let failure as ChangePasswordFailure where failure.isCurrentPasswordInvalid {
             isCurrentPasswordInvalid = true
         } catch {
-            // 그 외 오류는 현재 디자인에 정의되어 있지 않아 별도 처리하지 않는다.
+            didFail = true
         }
     }
 }

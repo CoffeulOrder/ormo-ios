@@ -10,7 +10,6 @@ struct ChangePasswordView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = ChangePasswordViewModel()
     @FocusState private var focusedField: Field?
-    let onLogout: (String?) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,10 +27,13 @@ struct ChangePasswordView: View {
         .contentShape(Rectangle())
         .onTapGesture { focusedField = nil }
         .toolbar(.hidden, for: .navigationBar)
-        .onChange(of: viewModel.isCompleted) {
-            if viewModel.isCompleted {
-                onLogout("비밀번호를 변경했어요")
-            }
+        .alert("비밀번호를 변경했어요", isPresented: $viewModel.isCompleted) {
+            Button("확인") { dismiss() }
+        }
+        .alert("비밀번호를 변경하지 못했어요", isPresented: $viewModel.didFail) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("잠시 후 다시 시도해주세요")
         }
     }
 
@@ -286,6 +288,6 @@ struct ChangePasswordView: View {
 
 #Preview {
     NavigationStack {
-        ChangePasswordView(onLogout: { _ in })
+        ChangePasswordView()
     }
 }

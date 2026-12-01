@@ -120,7 +120,7 @@ struct OrderDetailView: View {
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
         .toolbar(.hidden, for: .navigationBar)
-        .task { viewModel.start() }
+        .task { await viewModel.start() }
     }
 
     private var topNavigationBar: some View {
@@ -165,15 +165,22 @@ struct OrderDetailView: View {
     }
 
     private var showsOrderSteps: Bool {
-        viewModel.order.status != .userCancelled
+        switch viewModel.order.status {
+        case .userCancelled, .automaticallyCancelled, .pendingPayment, .expired, .unknown: false
+        default: true
+        }
     }
 
     @ViewBuilder
     private var calloutSection: some View {
         switch viewModel.order.status {
-        case .userCancelled:
-            calloutView("결제한 금액은 모두 돌려드려요.\n카드사에 따라 3~5일 걸려요.")
-        case .refunded:
+        case .userCancelled, .automaticallyCancelled, .cancelled:
+            switch viewModel.order.refundStatus {
+            case "SUCCEEDED": calloutView("결제한 수단으로 금액을 돌려드렸어요")
+            case "FAILED": calloutView("환불 내역을 아직 확인할 수 없어요. 주문 상세에서 다시 확인해주세요")
+            default: calloutView("환불 진행 상황을 주문 상세에서 확인해주세요")
+            }
+        case .refunded, .partiallyRefunded:
             calloutView("결제한 수단으로 금액을 돌려드렸어요. 카드사에 따라 3~5일 걸려요")
         case .unclaimed:
             calloutView("환불이 필요하면 매장에 문의해주세요")
@@ -271,13 +278,13 @@ struct OrderDetailView: View {
 
     private var barFillFractions: [CGFloat] {
         switch viewModel.order.status {
-        case .confirming: [1, 0, 0, 0]
+        case .confirming, .accepted: [1, 0, 0, 0]
         case .making: [1, 1, 0, 0]
         case .waitingPickup: [1, 1, 1, 0]
         case .pickedUp: [1, 1, 1, 1]
         case .cancelled: [1, 0, 0, 0]
-        case .userCancelled: [0, 0, 0, 0]
-        case .refunded: [1, 1, 1, 1]
+        case .userCancelled, .automaticallyCancelled, .pendingPayment, .expired, .unknown: [0, 0, 0, 0]
+        case .refunded, .partiallyRefunded: [1, 1, 1, 1]
         case .unclaimed: [1, 1, 1, 0]
         }
     }
@@ -285,9 +292,9 @@ struct OrderDetailView: View {
     private var steps: [StepInfo] {
         let order = viewModel.order
         switch order.status {
-        case .confirming:
+        case .confirming, .accepted:
             return [
-                StepInfo(label: "주문 확인 중", time: order.confirmedAt, color: Colors.textBrand),
+                StepInfo(label: order.status == .accepted ? "주문 접수" : "주문 확인 중", time: order.confirmedAt, color: Colors.textBrand),
                 StepInfo(label: "만드는 중", time: nil, color: Colors.textTertiary),
                 StepInfo(label: "픽업 대기", time: nil, color: Colors.textTertiary),
                 StepInfo(label: "픽업 완료", time: nil, color: Colors.textTertiary)
@@ -320,9 +327,9 @@ struct OrderDetailView: View {
                 StepInfo(label: "픽업 대기", time: nil, color: Colors.textTertiary),
                 StepInfo(label: "픽업 완료", time: nil, color: Colors.textTertiary)
             ]
-        case .userCancelled:
+        case .userCancelled, .automaticallyCancelled, .pendingPayment, .expired, .unknown:
             return []
-        case .refunded:
+        case .refunded, .partiallyRefunded:
             return [
                 StepInfo(label: "주문 확인 중", time: order.confirmedAt, color: Colors.textSecondary),
                 StepInfo(label: "만드는 중", time: order.madeAt, color: Colors.textSecondary),
@@ -343,12 +350,20 @@ struct OrderDetailView: View {
         let number = viewModel.order.pickupNumber
         switch viewModel.order.status {
         case .confirming: return "\(number)번 주문을 확인하고 있어요"
+        case .accepted: return "\(number)번 주문이 접수됐어요"
+        case .pendingPayment: return "결제를 확인하고 있어요"
+        case .expired: return "결제 시간이 지났어요"
+        case .unknown: return "주문 상태를 확인하고 있어요"
         case .making: return "\(number)번 주문을 만들고 있어요"
         case .waitingPickup: return "\(number)번 주문을 픽업해주세요"
         case .pickedUp: return "\(number)번 주문을 픽업했어요"
         case .cancelled: return "매장 사정으로\n주문이 취소됐어요"
         case .userCancelled: return "주문을 취소했어요"
-        case .refunded: return "\(viewModel.order.subtotalPrice.formatted())원을 환불했어요"
+        case .automaticallyCancelled: return "수락 대기 시간이 지나 주문이 취소됐어요"
+        case .refunded:
+            return viewModel.order.refundedAmount.map { "\($0.formatted())원을 환불했어요" } ?? "환불이 완료됐어요"
+        case .partiallyRefunded:
+            return viewModel.order.refundedAmount.map { "\($0.formatted())원을 부분 환불했어요" } ?? "부분 환불이 완료됐어요"
         case .unclaimed: return "픽업 예정 시간이 지났어요"
         }
     }
@@ -450,14 +465,15 @@ struct OrderDetailView: View {
 
             Group {
                 switch viewModel.order.status {
-                case .confirming:
+                case .confirming where viewModel.order.canCancel:
                     actionButton("주문 취소하기", textColor: Colors.textDanger, background: Colors.fillDangerWeak, action: cancelOrderTapped)
-                case .making, .waitingPickup:
+                        .disabled(viewModel.isCancelling)
+                case .confirming, .accepted, .making, .waitingPickup:
                     actionButton("주문 취소하기", textColor: Colors.textQuaternary, background: Colors.fillNeutralWeak, action: {})
                         .disabled(true)
-                case .cancelled:
+                case .cancelled, .pendingPayment, .expired, .unknown:
                     actionButton("다른 메뉴 고르기", textColor: Colors.textOnFill, background: Colors.fillBrand, action: chooseOtherMenuTapped)
-                case .pickedUp, .userCancelled, .refunded, .unclaimed:
+                case .pickedUp, .userCancelled, .automaticallyCancelled, .refunded, .partiallyRefunded, .unclaimed:
                     HStack(spacing: Spacing.spacing8) {
                         actionButton("재주문", textColor: Colors.textBrand, background: Colors.fillBrandWeak, action: reorderTapped)
                         actionButton("영수증 보기", textColor: Colors.textOnFill, background: Colors.fillBrand, action: viewReceiptTapped)
@@ -522,13 +538,16 @@ struct OrderDetailView: View {
 
     // 팝업이 떠 있는 동안 매장이 먼저 주문을 수락했을 수 있어서, 실제 취소 전에 상태를 다시 확인한다.
     private func confirmCancelTapped() {
-        let shouldCancel = viewModel.order.status == .confirming
         closeCancelDialog {
-            if shouldCancel {
-                viewModel.cancelOrder()
-                showToast(message: "주문을 취소했어요", tone: .positive)
-            } else {
-                showToast(message: "주문이 접수되어 취소할 수 없어요", tone: .critical)
+            Task {
+                switch await viewModel.cancelOrder() {
+                case .succeeded:
+                    showToast(message: "주문을 취소했어요", tone: .positive)
+                case .unavailable:
+                    showToast(message: "현재 상태에서는 주문을 취소할 수 없어요", tone: .critical)
+                case .failed:
+                    showToast(message: "주문을 취소하지 못했어요. 다시 시도해주세요", tone: .critical)
+                }
             }
         }
     }
@@ -573,7 +592,7 @@ private func previewOrder(status: OrderStatus) -> Order {
     var order = Order.mock(orderId: 27, pickupNumber: 27, storeName: "범석관 카페")
     order.status = status
     switch status {
-    case .confirming:
+    case .confirming, .accepted, .pendingPayment, .expired, .unknown, .automaticallyCancelled:
         break
     case .making:
         order.madeAt = now
@@ -588,7 +607,7 @@ private func previewOrder(status: OrderStatus) -> Order {
         order.pickedUpAt = now
     case .userCancelled:
         order.userCancelledAt = now
-    case .refunded:
+    case .refunded, .partiallyRefunded:
         order.madeAt = now
         order.waitingAt = now
         order.pickedUpAt = now

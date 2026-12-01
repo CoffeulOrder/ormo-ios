@@ -49,7 +49,7 @@ struct MockLiveOrderRepository: LiveOrderRepository {
             let queueCount: Int
             let pickupDeadlineText: String
             switch order.status {
-            case .confirming:
+            case .confirming, .accepted:
                 stage = .confirming
                 queueCount = 3
                 pickupDeadlineText = ""
@@ -61,7 +61,8 @@ struct MockLiveOrderRepository: LiveOrderRepository {
                 stage = .readyForPickup
                 queueCount = 0
                 pickupDeadlineText = "13:30까지 받아주세요"
-            case .cancelled, .pickedUp, .userCancelled, .refunded, .unclaimed:
+            case .cancelled, .pickedUp, .userCancelled, .refunded, .unclaimed,
+                 .automaticallyCancelled, .partiallyRefunded, .pendingPayment, .expired, .unknown:
                 return nil
             }
 

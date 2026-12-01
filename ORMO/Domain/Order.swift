@@ -2,6 +2,10 @@ import Foundation
 
 enum OrderStatus: Hashable, Codable {
     case confirming
+    case accepted
+    case pendingPayment
+    case expired
+    case unknown
     case making
     case waitingPickup
     case cancelled
@@ -12,6 +16,8 @@ enum OrderStatus: Hashable, Codable {
     case refunded
     // 픽업 대기 시간 안에 찾아가지 않은 상태.
     case unclaimed
+    case automaticallyCancelled
+    case partiallyRefunded
 }
 
 struct OrderItem: Identifiable, Hashable, Codable {
@@ -45,6 +51,21 @@ struct Order: Hashable, Codable {
     var userCancelledAt: Date?
     var refundedAt: Date?
     var unclaimedAt: Date?
+    var cancelable: Bool? = nil
+    var refundStatus: String? = nil
+    var refundedAmount: Int? = nil
+    var pickupDeadline: Date? = nil
+
+    var canCancel: Bool { cancelable ?? (status == .confirming) }
+
+    var resolvedPickupDeadline: Date? {
+        Self.resolvePickupDeadline(serverDeadline: pickupDeadline, readyAt: waitingAt)
+    }
+
+    static func resolvePickupDeadline(serverDeadline: Date?, readyAt: Date?) -> Date? {
+        // Older servers do not return the recorded deadline.
+        serverDeadline ?? readyAt?.addingTimeInterval(20 * 60)
+    }
 }
 
 extension Order {

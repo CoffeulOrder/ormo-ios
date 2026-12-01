@@ -3,6 +3,7 @@ import Foundation
 enum VerificationPurpose: String {
     case signUp = "SIGNUP"
     case passwordReset = "PASSWORD_RESET"
+    case studentReverification = "STUDENT_REVERIFY"
 }
 
 struct VerificationCodeFailure: Error {

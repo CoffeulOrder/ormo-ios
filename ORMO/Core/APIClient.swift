@@ -20,6 +20,9 @@ final class APIClient {
     func send<T: Decodable>(_ endpoint: Endpoint, decodingDataAs type: T.Type) async throws -> T {
         let data = try await performWithRefresh(endpoint)
         let envelope = try decodeEnvelope(APIEnvelope<T>.self, from: data, endpoint: endpoint)
+        if let lockedUntil = envelope.lockedUntil {
+            throw APIError.loginLocked(until: lockedUntil)
+        }
         guard envelope.code == "SUCCESS", let payload = envelope.data else {
             log(endpoint, "\(envelope.status) \(envelope.code) — \(envelope.message)")
             throw APIError.server(code: envelope.code, message: envelope.message, status: envelope.status)
@@ -120,8 +123,7 @@ final class APIClient {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            let rawBody = String(data: data, encoding: .utf8) ?? "<decoding 실패>"
-            log(endpoint, "응답 디코딩 실패 — \(error)\n[API] 원본 응답 바디 — \(rawBody)")
+            log(endpoint, "응답 디코딩 실패")
             throw APIError.decoding(error)
         }
     }

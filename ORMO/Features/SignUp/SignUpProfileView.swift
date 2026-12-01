@@ -10,6 +10,7 @@ struct SignUpProfileView: View {
     @State private var isBottomCTAVisible = false
     @State private var isReverificationRequired = false
     @State private var isSignUpFailed = false
+    @State private var isSigningUp = false
     @FocusState private var isFieldFocused: Bool
 
     var body: some View {
@@ -48,16 +49,25 @@ struct SignUpProfileView: View {
             if termsViewModel.isCompleted {
                 isTermsSheetVisible = false
                 termsViewModel.isCompleted = false
+                guard !isSigningUp else { return }
+                isSigningUp = true
                 Task {
+                    defer { isSigningUp = false }
                     do {
                         try await signUpRepository.completeSignUp(
                             verificationToken: router.signUpVerificationToken,
-                            name: router.userName,
+                            nickname: router.userName,
                             password: router.signUpPassword
                         )
+                        router.signUpPassword = ""
                         router.push(.completion)
                     } catch let failure as SignUpCompletionFailure where failure.requiresReverification {
+                        router.signUpPassword = ""
                         isReverificationRequired = true
+                    } catch let failure as NicknameValidationFailure {
+                        router.signUpPassword = ""
+                        viewModel.step = .name
+                        viewModel.nicknameValidationMessage = failure.message
                     } catch {
                         isSignUpFailed = true
                     }
@@ -99,7 +109,7 @@ struct SignUpProfileView: View {
 
     private var titleText: String {
         switch viewModel.step {
-        case .name: "이름을 입력해주세요"
+        case .name: "닉네임을 입력해주세요"
         case .password: "비밀번호를 입력해주세요"
         case .passwordConfirmation: "비밀번호를 한 번 더 입력해주세요"
         }
@@ -148,7 +158,7 @@ struct SignUpProfileView: View {
 
     private func nameField(isActive: Bool) -> some View {
         VStack(alignment: .leading, spacing: Spacing.spacing8) {
-            Text("이름")
+            Text("닉네임")
                 .typography(Typography.bodySmSemibold)
                 .foregroundStyle(Colors.textSecondary)
 
@@ -162,7 +172,8 @@ struct SignUpProfileView: View {
                         ),
                         prompt: Text("오르모").foregroundStyle(Colors.textQuaternary)
                     )
-                    .textContentType(.name)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
                     .focused($isFieldFocused)
                     .submitLabel(.next)
                     .onSubmit {
@@ -187,7 +198,13 @@ struct SignUpProfileView: View {
             )
 
             if isActive && viewModel.hasInvalidNameCharacters {
-                errorFooter("이름은 한글과 영문만 입력할 수 있어요")
+                errorFooter("닉네임은 한글, 영문, 숫자로 입력해주세요")
+            } else if isActive, let message = viewModel.nicknameValidationMessage {
+                errorFooter(message)
+            } else if isActive {
+                Text("한글, 영문, 숫자 최대 9자")
+                    .typography(Typography.bodySmRegular)
+                    .foregroundStyle(Colors.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -346,7 +363,7 @@ struct SignUpProfileView: View {
                     .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
             }
             .buttonStyle(.plain)
-            .disabled(!viewModel.isCurrentStepValid)
+            .disabled(!viewModel.isCurrentStepValid || isSigningUp)
             .padding(.horizontal, Spacing.spacing20)
             .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
@@ -370,9 +387,11 @@ struct SignUpProfileView: View {
     private func confirmTapped() {
         switch viewModel.step {
         case .name:
-            guard viewModel.isNameValid else { return }
-            viewModel.confirmNameTapped()
-            router.userName = viewModel.name
+            Task {
+                if await viewModel.confirmNicknameTapped() {
+                    router.userName = viewModel.name
+                }
+            }
         case .password:
             viewModel.confirmPasswordTapped()
         case .passwordConfirmation:

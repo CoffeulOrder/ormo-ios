@@ -175,7 +175,7 @@ struct HomeMenuView: View {
                     case .orderHistory:
                         OrderHistoryView(cart: cart)
                     case .changePassword:
-                        ChangePasswordView(onLogout: onLogout)
+                        ChangePasswordView()
                     case .notificationSettings:
                         NotificationSettingsView()
                     case .termsAndPolicy:

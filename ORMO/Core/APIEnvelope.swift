@@ -9,6 +9,11 @@ struct APIEnvelope<T: Decodable>: Decodable {
     let message: String
     let data: T?
     let errors: [APIFieldError]?
+    let lockedUntil: Date?
+
+    private struct LoginLockData: Decodable {
+        let lockedUntil: String
+    }
 
     private enum CodingKeys: String, CodingKey {
         case timestamp, status, code, message, data, errors
@@ -25,6 +30,12 @@ struct APIEnvelope<T: Decodable>: Decodable {
         // 가려져 버린다. 실패 응답의 data는 어차피 호출하는 쪽에서 쓰지 않으니 무시한다.
         data = code == "SUCCESS" ? try container.decodeIfPresent(T.self, forKey: .data) : nil
         errors = try container.decodeIfPresent([APIFieldError].self, forKey: .errors)
+        if code == "AUTH_002",
+           let lock = try? container.decode(LoginLockData.self, forKey: .data) {
+            lockedUntil = APIDateParsing.date(lock.lockedUntil)
+        } else {
+            lockedUntil = nil
+        }
 
         if let statusString = try? container.decode(String.self, forKey: .status) {
             status = statusString
@@ -46,6 +57,7 @@ enum APIError: Error {
     case invalidURL
     case transport(Error)
     case decoding(Error)
+    case loginLocked(until: Date)
     // 서버가 code != "SUCCESS"로 응답한 경우. code로 구체적인 처리를 분기한다(AUTH_003, U004, OD006 등).
     case server(code: String, message: String, status: String)
     // 401 이후 토큰 재발급까지 실패한 경우. 상위 레이어가 로그인 화면으로 돌려보내야 한다.
@@ -54,6 +66,11 @@ enum APIError: Error {
 
 extension APIError {
     static let authRefreshFailedCode = "AUTH_003"
+
+    var statusCode: Int? {
+        if case let .server(_, _, status) = self { return Int(status) }
+        return nil
+    }
 
     var serverCode: String? {
         if case let .server(code, _, _) = self { return code }

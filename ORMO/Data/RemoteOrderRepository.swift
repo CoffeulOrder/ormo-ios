@@ -56,13 +56,21 @@ struct RemoteOrderRepository: OrderRepository {
     }
 
     private struct TimelineData: Decodable {
-        let placedAt: String
+        let placedAt: String?
         let acceptedAt: String?
         let makingAt: String?
         let readyAt: String?
         let completedAt: String?
         let canceledAt: String?
         let rejectedAt: String?
+        let autoCanceledAt: String?
+        let unclaimedAt: String?
+        let partiallyRefundedAt: String?
+        let refundedAt: String?
+    }
+
+    private struct RefundData: Decodable {
+        let refundedAmount: Int
     }
 
     private struct OrderDetailData: Decodable {
@@ -74,6 +82,9 @@ struct RemoteOrderRepository: OrderRepository {
         let subtotalAmount: Int
         let timeline: TimelineData
         let refundStatus: String?
+        let refund: RefundData?
+        let cancelable: Bool
+        let pickupDeadline: String?
     }
 
     private struct CancelBody: Encodable {
@@ -167,25 +178,34 @@ struct RemoteOrderRepository: OrderRepository {
         return data.content.count
     }
 
+    static func mapStatus(_ serverStatus: String) -> OrderStatus {
+        switch serverStatus {
+        case "REQUESTED": .confirming
+        case "ACCEPTED": .accepted
+        case "PENDING_PAYMENT": .pendingPayment
+        case "EXPIRED": .expired
+        case "MAKING": .making
+        case "READY": .waitingPickup
+        case "COMPLETED": .pickedUp
+        case "CANCELED": .userCancelled
+        case "REJECTED": .cancelled
+        case "AUTO_CANCELED": .automaticallyCancelled
+        case "UNCLAIMED": .unclaimed
+        case "PARTIALLY_REFUNDED": .partiallyRefunded
+        case "REFUNDED": .refunded
+        default: .unknown
+        }
+    }
+
     private static func mapToOrder(_ data: OrderDetailData) -> Order {
         let isRefunded = data.refundStatus == "SUCCEEDED"
-        let status: OrderStatus
-        switch data.status {
-        case "REQUESTED", "ACCEPTED": status = .confirming
-        case "MAKING": status = .making
-        case "READY": status = .waitingPickup
-        case "COMPLETED": status = .pickedUp
-        case "CANCELED": status = isRefunded ? .refunded : .userCancelled
-        case "REJECTED": status = isRefunded ? .refunded : .cancelled
-        default: status = .confirming
-        }
 
         return Order(
             orderId: data.orderId,
             storeId: String(data.store.storeId),
             pickupNumber: data.pickupNo ?? 0,
             storeName: data.store.name,
-            status: status,
+            status: mapStatus(data.status),
             items: data.items.map { OrderItem(name: $0.menuName, quantity: $0.quantity, optionsSummary: $0.options.joined(separator: " | ")) },
             subtotalPrice: data.subtotalAmount,
             paymentMethod: OrderPaymentMethodMemory.shared.get(for: data.orderId) ?? .card,
@@ -194,9 +214,14 @@ struct RemoteOrderRepository: OrderRepository {
             madeAt: APIDateParsing.date(data.timeline.makingAt),
             waitingAt: APIDateParsing.date(data.timeline.readyAt),
             pickedUpAt: APIDateParsing.date(data.timeline.completedAt),
-            userCancelledAt: APIDateParsing.date(data.timeline.canceledAt),
-            refundedAt: isRefunded ? (APIDateParsing.date(data.timeline.canceledAt) ?? APIDateParsing.date(data.timeline.rejectedAt)) : nil,
-            unclaimedAt: nil
+            userCancelledAt: APIDateParsing.date(data.timeline.canceledAt ?? data.timeline.autoCanceledAt),
+            refundedAt: APIDateParsing.date(data.timeline.refundedAt ?? data.timeline.partiallyRefundedAt)
+                ?? (isRefunded ? APIDateParsing.date(data.timeline.canceledAt ?? data.timeline.rejectedAt) : nil),
+            unclaimedAt: APIDateParsing.date(data.timeline.unclaimedAt),
+            cancelable: data.cancelable,
+            refundStatus: data.refundStatus,
+            refundedAmount: data.refund?.refundedAmount,
+            pickupDeadline: APIDateParsing.date(data.pickupDeadline)
         )
     }
 }

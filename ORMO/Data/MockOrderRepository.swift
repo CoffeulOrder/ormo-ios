@@ -66,6 +66,9 @@ struct MockOrderRepository: OrderRepository {
         guard var order = LocalStore.shared.order(orderId: orderId) else {
             throw OrderNotFoundError()
         }
+        guard order.canCancel else {
+            throw APIError.server(code: "OD008", message: "이미 처리된 주문이에요", status: "409")
+        }
         order.status = .userCancelled
         order.userCancelledAt = Date()
         LocalStore.shared.updateOrder(order)

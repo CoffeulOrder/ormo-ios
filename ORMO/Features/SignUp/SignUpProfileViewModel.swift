@@ -8,8 +8,7 @@ final class SignUpProfileViewModel {
         case passwordConfirmation
     }
 
-    // 상태·문구: 닉네임 없음 · 이름만 받아요 · 1~10자
-    static let nameMaxLength = 10
+    static let nameMaxLength = 9
     static let passwordMinLength = 8
 
     var step: Step = .name
@@ -20,26 +19,28 @@ final class SignUpProfileViewModel {
     var isPasswordVisible = false
     var isPasswordConfirmationVisible = false
 
-    // 이름: 한글·영문만 허용(이름 중간 띄어쓰기는 허용). 앞뒤 공백은 오류 없이 잘라낸다.
-    // 한글 조합 중(초성만 입력된 상태 등)에는 완성된 음절(가-힣)만 검사 대상이라 조합 중 글자는 걸러지지 않는다.
+    private(set) var isValidatingNickname = false
+    var nicknameValidationMessage: String?
+    private let repository: SignUpRepository
+
+    init(repository: SignUpRepository = AppContainer.shared.signUpRepository) {
+        self.repository = repository
+    }
     private static let nameAllowedCharacters: CharacterSet = {
         var set = CharacterSet()
         set.insert(charactersIn: "a"..."z")
         set.insert(charactersIn: "A"..."Z")
         set.insert(charactersIn: "가"..."힣")
-        set.formUnion(.whitespaces)
+        set.insert(charactersIn: "0"..."9")
         return set
     }()
 
-    private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
-
-    // 빈 값은 버튼이 이미 막아주므로 별도 경고가 필요 없고, 한글·영문이 아닌 글자가 있을 때만 경고를 띄운다.
     var hasInvalidNameCharacters: Bool {
         !name.isEmpty && name.unicodeScalars.contains { !Self.nameAllowedCharacters.contains($0) }
     }
 
     var isNameValid: Bool {
-        !trimmedName.isEmpty && name.count <= Self.nameMaxLength && !hasInvalidNameCharacters
+        !name.isEmpty && name.count <= Self.nameMaxLength && !hasInvalidNameCharacters
     }
 
     var hasMinLength: Bool { password.count >= Self.passwordMinLength }
@@ -58,7 +59,7 @@ final class SignUpProfileViewModel {
 
     var isCurrentStepValid: Bool {
         switch step {
-        case .name: isNameValid
+        case .name: isNameValid && !isValidatingNickname
         case .password: isPasswordRulesSatisfied
         case .passwordConfirmation: isPasswordConfirmationValid
         }
@@ -66,12 +67,26 @@ final class SignUpProfileViewModel {
 
     func nameChanged(to newValue: String) {
         name = String(newValue.prefix(Self.nameMaxLength))
+        nicknameValidationMessage = nil
     }
 
-    func confirmNameTapped() {
-        guard isNameValid else { return }
-        name = trimmedName
-        step = .password
+    func confirmNicknameTapped() async -> Bool {
+        guard isNameValid, !isValidatingNickname else { return false }
+        let candidate = name
+        isValidatingNickname = true
+        nicknameValidationMessage = nil
+        defer { isValidatingNickname = false }
+        do {
+            try await repository.validateNickname(candidate)
+            guard name == candidate, step == .name else { return false }
+            step = .password
+            return true
+        } catch let failure as NicknameValidationFailure {
+            if name == candidate { nicknameValidationMessage = failure.message }
+        } catch {
+            if name == candidate { nicknameValidationMessage = "닉네임을 확인하지 못했어요. 다시 시도해주세요" }
+        }
+        return false
     }
 
     func confirmPasswordTapped() {

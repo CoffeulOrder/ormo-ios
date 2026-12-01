@@ -6,7 +6,6 @@ import Foundation
 // 앱이 따로 저장하는 값은 없다. OS가 막고 있으면 아예 시작하지 않고, 대신 OrderPushNotifier가
 // 대체 알림을 보낸다.
 enum OrderLiveActivityController {
-    private static let pickupWindowMinutes = 20
     // 픽업 완료 뒤 Figma 명세(15~30분) 안에서 중간값으로 자동으로 사라지게 한다.
     private static let dismissAfterPickupMinutes = 20
 
@@ -21,6 +20,7 @@ enum OrderLiveActivityController {
     }
 
     static func start(for order: Order, queueCount: Int) async {
+        guard order.pickupNumber > 0, let phase = phase(for: order.status), phase != .pickedUp else { return }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             print("[LiveActivity] 시작 안 함: OS가 Live Activity를 허용하지 않음 (ActivityAuthorizationInfo().areActivitiesEnabled == false)")
             return
@@ -31,7 +31,8 @@ enum OrderLiveActivityController {
         }
 
         let attributes = OrderActivityAttributes(pickupNumber: order.pickupNumber, storeName: order.storeName)
-        let state = OrderActivityAttributes.ContentState(phase: .confirming, queueCount: queueCount, pickupDeadline: nil)
+        let deadline = phase == .waitingPickup ? order.resolvedPickupDeadline : nil
+        let state = OrderActivityAttributes.ContentState(phase: phase, queueCount: queueCount, pickupDeadline: deadline)
 
         do {
             let activity = try Activity.request(
@@ -51,14 +52,16 @@ enum OrderLiveActivityController {
             return
         }
 
-        let pickupDeadline: Date? = phase == .waitingPickup
-            ? Calendar.current.date(byAdding: .minute, value: pickupWindowMinutes, to: order.waitingAt ?? Date())
-            : nil
-        let state = OrderActivityAttributes.ContentState(phase: phase, queueCount: queueCount, pickupDeadline: pickupDeadline)
+        let pickupDeadline = phase == .waitingPickup ? order.resolvedPickupDeadline : nil
+        let previous = activity.content.state
+        let state = OrderActivityAttributes.ContentState(
+            phase: phase,
+            queueCount: queueCount ?? previous.queueCount,
+            pickupDeadline: pickupDeadline
+        )
+        guard state != previous else { return }
 
-        // 픽업 대기로 바뀌는 순간은 Figma 명세상 "알림으로 화면 켜짐·소리"가 나야 하는 유일한 단계라
-        // alertConfiguration을 함께 준다. 나머지 단계는 조용히 갱신한다.
-        if phase == .waitingPickup {
+        if phase == .waitingPickup, previous.phase != .waitingPickup {
             let alert = AlertConfiguration(title: "음료가 준비됐어요", body: "\(order.storeName)에서 수령해 주세요", sound: .default)
             await activity.update(.init(state: state, staleDate: nil), alertConfiguration: alert)
         } else {
@@ -80,11 +83,12 @@ enum OrderLiveActivityController {
 
     private static func phase(for status: OrderStatus) -> OrderActivityAttributes.ContentState.Phase? {
         switch status {
-        case .confirming: .confirming
+        case .confirming, .accepted: .confirming
         case .making: .making
         case .waitingPickup: .waitingPickup
         case .pickedUp: .pickedUp
-        case .cancelled, .userCancelled, .refunded, .unclaimed: nil
+        case .cancelled, .userCancelled, .refunded, .unclaimed, .automaticallyCancelled,
+             .partiallyRefunded, .pendingPayment, .expired, .unknown: nil
         }
     }
 }
