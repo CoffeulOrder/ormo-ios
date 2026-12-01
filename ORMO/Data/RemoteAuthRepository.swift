@@ -4,6 +4,7 @@ struct RemoteAuthRepository: AuthRepository {
     private struct LoginRequestBody: Encodable {
         let email: String
         let password: String
+        let verificationToken: String?
     }
 
     private struct LoginResponseData: Decodable {
@@ -15,11 +16,11 @@ struct RemoteAuthRepository: AuthRepository {
         let refreshToken: String
     }
 
-    func login(email: String, password: String) async throws {
+    func login(email: String, password: String, verificationToken: String?) async throws {
         let endpoint = Endpoint(
             method: .post,
             path: "/api/v1/auth/login",
-            body: LoginRequestBody(email: email, password: password),
+            body: LoginRequestBody(email: email, password: password, verificationToken: verificationToken),
             requiresAuth: false
         )
 
@@ -29,10 +30,17 @@ struct RemoteAuthRepository: AuthRepository {
         } catch let error as APIError {
             // 서버가 이메일·비밀번호 중 무엇이 잘못됐는지 구분해주지 않아(AUTH_001 하나로 묶임),
             // 기존 UI 문구("이메일이나 비밀번호를 다시 확인해 주세요")에 맞춰 둘 다 true로 매핑한다.
-            if error.serverCode == "AUTH_001" {
-                throw LoginFailure(isEmailInvalid: true, isPasswordInvalid: true)
+            if case let .loginLocked(lockedUntil) = error {
+                throw LoginFailure(lockedUntil: lockedUntil)
             }
-            throw error
+            switch error.serverCode {
+            case "AUTH_001":
+                throw LoginFailure(isEmailInvalid: true, isPasswordInvalid: true)
+            case "AUTH_006":
+                throw LoginFailure(requiresStudentReverification: true)
+            default:
+                throw error
+            }
         }
     }
 

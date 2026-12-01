@@ -5,8 +5,6 @@ import UserNotifications
 // 보여주고 있으면 중복으로 울리지 않는다. 알림을 실제로 보낼 수 있는지는 앱이 따로 저장한 값이
 // 아니라 OS의 실제 알림 권한(UNUserNotificationCenter)만 본다.
 enum OrderPushNotifier {
-    private static let pickupWindowMinutes = 20
-
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
@@ -32,16 +30,20 @@ enum OrderPushNotifier {
 
         switch order.status {
         case .waitingPickup:
-            let deadline = Calendar.current.date(byAdding: .minute, value: pickupWindowMinutes, to: order.waitingAt ?? Date()) ?? Date()
             content.title = "음료가 준비됐어요"
-            content.body = "\(timeFormatter.string(from: deadline))까지 \(order.storeName)에서 수령하세요. 그 이후에는 폐기될 수 있어요"
+            if let deadline = order.resolvedPickupDeadline {
+                content.body = "\(timeFormatter.string(from: deadline))까지 \(order.storeName)에서 수령하세요. 그 이후에는 폐기될 수 있어요"
+            } else {
+                content.body = "\(order.storeName)에서 주문을 수령해주세요"
+            }
         case .cancelled:
             content.title = "매장에서 주문을 취소했어요"
             content.body = "음료를 준비하는 데 문제가 생겼어요. 결제한 \(order.subtotalPrice.formatted())원은 환불해 드려요."
         case .refunded:
             content.title = "\(order.subtotalPrice.formatted())원을 환불했어요"
             content.body = "카드사에 따라 환불까지 3~5일 걸릴 수 있어요."
-        case .confirming, .making, .pickedUp, .userCancelled, .unclaimed:
+        case .confirming, .accepted, .making, .pickedUp, .userCancelled, .unclaimed,
+             .automaticallyCancelled, .partiallyRefunded, .pendingPayment, .expired, .unknown:
             return nil
         }
 

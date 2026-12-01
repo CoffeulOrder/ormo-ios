@@ -23,9 +23,11 @@ struct MockSignUpRepository: SignUpRepository {
         }
     }
 
-    func completeSignUp(verificationToken: String, name: String, password: String) async throws {
+    func validateNickname(_ nickname: String) async throws {}
+
+    func completeSignUp(verificationToken: String, nickname: String, password: String) async throws {
         try? await Task.sleep(for: .seconds(0.4))
         let email = MockVerificationCodeRepository.email(fromToken: verificationToken)
-        LocalStore.shared.register(email: email, password: password, name: name, schoolName: Self.schoolName)
+        LocalStore.shared.register(email: email, password: password, name: nickname, schoolName: Self.schoolName)
     }
 }

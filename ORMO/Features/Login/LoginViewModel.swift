@@ -3,8 +3,6 @@ import SwiftUI
 
 @Observable
 final class LoginViewModel {
-    private static let maxFailedAttempts = 5
-    private static let lockoutDurationSeconds = 15 * 60
 
     var emailLocalPart: String = ""
     var password: String = ""
@@ -21,6 +19,8 @@ final class LoginViewModel {
     var lockoutRemainingSeconds: Int = 0
     var isLockedOut: Bool { lockoutRemainingSeconds > 0 }
     var isLoginSucceeded = false
+    private(set) var isSubmitting = false
+    private(set) var studentReverificationEmail: String?
     var isSnackbarVisible = false
     var snackbarMessage = "비밀번호 입력 횟수를 초과했어요"
     var snackbarIcon: ImageResource = .alertIconLarge
@@ -33,17 +33,21 @@ final class LoginViewModel {
         return String(format: "%d:%02d 후 로그인", minutes, seconds)
     }
 
-    private var failedAttemptCount = 0
     private let authRepository: AuthRepository
+    private let verificationCodeRepository: VerificationCodeRepository
+    private var studentReverificationPassword: String?
     private let schoolEmailDomainRepository: SchoolEmailDomainRepository
+    private var lockedEmail: String?
     private var countdownTask: Task<Void, Never>?
     private var snackbarTask: Task<Void, Never>?
 
     init(
         authRepository: AuthRepository = AppContainer.shared.authRepository,
+        verificationCodeRepository: VerificationCodeRepository = AppContainer.shared.verificationCodeRepository,
         schoolEmailDomainRepository: SchoolEmailDomainRepository = AppContainer.shared.schoolEmailDomainRepository
     ) {
         self.authRepository = authRepository
+        self.verificationCodeRepository = verificationCodeRepository
         self.schoolEmailDomainRepository = schoolEmailDomainRepository
     }
 
@@ -65,38 +69,64 @@ final class LoginViewModel {
     }
 
     func loginTapped() {
-        guard !isLockedOut else { return }
+        guard !isLockedOut, !isSubmitting else { return }
+        startLogin(email: "\(emailLocalPart)@\(selectedSchoolEmailDomain)", submittedPassword: password)
+    }
 
+    func completeStudentReverification(verificationToken: String) {
+        guard let email = studentReverificationEmail, let submittedPassword = studentReverificationPassword else { return }
+        cancelStudentReverification()
+        startLogin(email: email, submittedPassword: submittedPassword, verificationToken: verificationToken)
+    }
+
+    func cancelStudentReverification() {
+        studentReverificationEmail = nil
+        studentReverificationPassword = nil
+    }
+
+    private func startLogin(email: String, submittedPassword: String, verificationToken: String? = nil) {
+        isSubmitting = true
         Task {
+            defer { isSubmitting = false }
             do {
-                try await authRepository.login(
-                    email: "\(emailLocalPart)@\(selectedSchoolEmailDomain)",
-                    password: password
-                )
+                try await authRepository.login(email: email, password: submittedPassword, verificationToken: verificationToken)
+                password = ""
                 passwordErrorMessage = nil
-                failedAttemptCount = 0
-                // 1.1.1 매장 선택 화면이 아직 없어 바로 메뉴 홈으로 이동한다.
                 isLoginSucceeded = true
             } catch let failure as LoginFailure {
+                if let lockedUntil = failure.lockedUntil {
+                    startLockout(until: lockedUntil, email: email)
+                    return
+                }
+                if failure.requiresStudentReverification {
+                    guard verificationToken == nil else {
+                        passwordErrorMessage = "재학생 인증을 완료하지 못했어요. 다시 로그인해주세요"
+                        return
+                    }
+                    do {
+                        try await verificationCodeRepository.requestCode(email: email, purpose: .studentReverification)
+                        studentReverificationPassword = submittedPassword
+                        studentReverificationEmail = email
+                        passwordErrorMessage = nil
+                    } catch {
+                        passwordErrorMessage = "인증 메일을 보내지 못했어요. 다시 시도해주세요"
+                    }
+                    return
+                }
                 if failure.isAccountRestricted {
                     isRestrictedAccountDialogVisible = true
                     return
                 }
-
-                // 이메일·비밀번호 중 무엇이 잘못됐는지 구분해 알려주지 않는다. 두 입력창 다 흔들며
-                // 강조하고, 문구는 비밀번호 칸 아래에만 남긴다.
                 if failure.isEmailInvalid || failure.isPasswordInvalid {
                     passwordErrorMessage = "이메일이나 비밀번호를 다시 확인해 주세요"
                     emailShakeTrigger += 1
                     passwordShakeTrigger += 1
-                } else {
-                    passwordErrorMessage = nil
+                    try? await Task.sleep(for: .seconds(1))
                 }
-
-                failedAttemptCount += 1
-                if failedAttemptCount >= Self.maxFailedAttempts {
-                    startLockout()
-                }
+            } catch {
+                passwordErrorMessage = verificationToken == nil
+                    ? "로그인하지 못했어요. 다시 시도해주세요"
+                    : "재학생 인증을 완료하지 못했어요. 다시 로그인해주세요"
             }
         }
     }
@@ -105,7 +135,17 @@ final class LoginViewModel {
         isPasswordResetRequested = true
     }
 
-    // 0.3.3 재설정 완료 화면에서 "로그인하기"를 탭하면 호출된다. 잠금을 풀고 이메일을 미리 채운 뒤 토스트를 보여준다.
+    // 재설정을 완료한 계정의 잠금만 성공 응답 시점에 해제한다.
+    func passwordResetSucceeded(email: String) {
+        guard lockedEmail?.caseInsensitiveCompare(email) == .orderedSame else { return }
+        clearLockout()
+        if "\(emailLocalPart)@\(selectedSchoolEmailDomain)".caseInsensitiveCompare(email) == .orderedSame {
+            password = ""
+            passwordErrorMessage = nil
+        }
+    }
+
+    // 완료 화면에서 "로그인하기"를 누르면 재설정한 계정으로 로그인 폼을 전환한다.
     func passwordResetCompleted(email: String) {
         let parts = email.split(separator: "@", maxSplits: 1)
         emailLocalPart = parts.first.map(String.init) ?? ""
@@ -113,14 +153,16 @@ final class LoginViewModel {
             selectedSchoolEmailDomain = String(parts[1])
         }
         password = ""
+        passwordErrorMessage = nil
+        clearLockout()
+        presentToast("비밀번호를 변경했어요")
+    }
 
-        failedAttemptCount = 0
-        lockoutRemainingSeconds = 0
+    private func clearLockout() {
         countdownTask?.cancel()
-
-        snackbarMessage = "비밀번호를 변경했어요"
-        snackbarIcon = .toastSuccessIcon
-        showSnackbar()
+        countdownTask = nil
+        lockedEmail = nil
+        lockoutRemainingSeconds = 0
     }
 
     // 비밀번호 변경·탈퇴 등 다른 화면에서 로그아웃된 뒤 로그인 화면에 띄워줄 토스트.
@@ -139,8 +181,9 @@ final class LoginViewModel {
         isRestrictedAccountDialogVisible = false
     }
 
-    private func startLockout() {
-        lockoutRemainingSeconds = Self.lockoutDurationSeconds - 1
+    private func startLockout(until lockedUntil: Date, email: String) {
+        lockedEmail = email
+        lockoutRemainingSeconds = max(0, Int(ceil(lockedUntil.timeIntervalSinceNow)))
         snackbarMessage = "비밀번호 입력 횟수를 초과했어요"
         snackbarIcon = .alertIconLarge
         showSnackbar()
@@ -150,9 +193,9 @@ final class LoginViewModel {
             while lockoutRemainingSeconds > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
-                lockoutRemainingSeconds -= 1
+                lockoutRemainingSeconds = max(0, Int(ceil(lockedUntil.timeIntervalSinceNow)))
             }
-            failedAttemptCount = 0
+            lockedEmail = nil
         }
     }
 

@@ -20,10 +20,16 @@ final class PasswordResetNewPasswordViewModel {
     var isCompleted = false
 
     private let passwordResetRepository: PasswordResetRepository
+    private let onResetSucceeded: () -> Void
 
-    init(verificationToken: String, passwordResetRepository: PasswordResetRepository = AppContainer.shared.passwordResetRepository) {
+    init(
+        verificationToken: String,
+        passwordResetRepository: PasswordResetRepository = AppContainer.shared.passwordResetRepository,
+        onResetSucceeded: @escaping () -> Void = {}
+    ) {
         self.verificationToken = verificationToken
         self.passwordResetRepository = passwordResetRepository
+        self.onResetSucceeded = onResetSucceeded
     }
 
     var hasMinLength: Bool { password.count >= Self.passwordMinLength }
@@ -55,13 +61,14 @@ final class PasswordResetNewPasswordViewModel {
     }
 
     func submitTapped() async {
-        guard isPasswordConfirmationValid, !isSubmitting else { return }
+        guard isPasswordConfirmationValid, !isSubmitting, !isCompleted else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
             try await passwordResetRepository.resetPassword(verificationToken: verificationToken, newPassword: password)
             isCompleted = true
+            onResetSucceeded()
         } catch {
             // 그 외 오류는 현재 디자인에 정의되어 있지 않아 별도 처리하지 않는다.
         }

@@ -2,12 +2,19 @@ import Foundation
 
 @Observable
 final class OrderDetailViewModel {
+    enum CancellationResult: Equatable {
+        case succeeded
+        case unavailable
+        case failed
+    }
+
     private(set) var order: Order
+    private(set) var isCancelling = false
 
     private let repository: OrderRepository
     private let menuRepository: MenuRepository
     private let autoProgress: Bool
-    private var observationTask: Task<Void, Never>?
+    private var refreshRevision = 0
 
     init(
         orderId: Int,
@@ -16,7 +23,10 @@ final class OrderDetailViewModel {
     ) {
         self.repository = repository
         self.menuRepository = menuRepository
-        self.order = .mock(orderId: orderId, storeName: "")
+        var placeholder = Order.mock(orderId: orderId, storeName: "")
+        placeholder.status = .unknown
+        placeholder.cancelable = false
+        self.order = placeholder
         self.autoProgress = true
     }
 
@@ -38,45 +48,56 @@ final class OrderDetailViewModel {
     // 뭐든 그냥 fetch → 반영만 반복한다.
     private static var pollInterval: Duration { AppConfig.useMock ? .seconds(1) : .seconds(3) }
 
-    func start() {
-        guard autoProgress, observationTask == nil else { return }
-        observationTask = Task {
-            guard let fetched = try? await repository.fetchOrder(orderId: order.orderId) else { return }
-            order = fetched
-            // 실시간 현황을 켜둔 사용자에게는 잠금 화면 Live Activity로, 꺼둔 사용자에게는
-            // OrderPushNotifier의 대체 알림으로 보여준다 (둘 다 켤 일은 없다).
-            await OrderLiveActivityController.start(for: order, queueCount: 3)
-            await observeProgression()
-        }
-    }
-
-    // 화면 밖에서 바뀐 상태를 주기적으로 다시 읽어와 반영한다.
-    // 실제로는 서버 푸시·웹소켓이 대체할 자리.
-    private func observeProgression() async {
+    // 화면을 보고 있는 동안 서버 주문을 다시 읽고, 취소 전 시작한 오래된 조회 결과는 건너뛴다.
+    func start() async {
+        guard autoProgress else { return }
+        var didLoad = false
         while !Task.isCancelled {
+            let revision = refreshRevision
             if let latest = try? await repository.fetchOrder(orderId: order.orderId),
-               latest != order {
+               !Task.isCancelled, !isCancelling, revision == refreshRevision {
                 order = latest
+                if !didLoad {
+                    didLoad = true
+                    await OrderLiveActivityController.start(for: latest, queueCount: 3)
+                } else {
+                    await OrderLiveActivityController.update(for: latest)
+                }
             }
             try? await Task.sleep(for: Self.pollInterval)
         }
     }
 
-    // 사용자가 "주문 취소하기"를 눌렀을 때. 화면 관찰은 멈추고 취소 상태로 바꾼다.
-    // MockOrderProgressionScheduler는 다음 단계 전환 시점에 상태가 더는 confirming/making/
-    // waitingPickup이 아님을 보고 스스로 멈춘다.
-    func cancelOrder() {
-        observationTask?.cancel()
-        order.status = .userCancelled
-        order.userCancelledAt = Date()
-        Task {
-            try? await repository.cancelOrder(orderId: order.orderId, reason: nil)
-            await OrderLiveActivityController.end(for: order)
-        }
-    }
+    func cancelOrder() async -> CancellationResult {
+        guard !isCancelling else { return .unavailable }
+        guard order.canCancel else { return .unavailable }
+        isCancelling = true
+        refreshRevision += 1
+        defer { isCancelling = false }
 
-    deinit {
-        observationTask?.cancel()
+        do {
+            try await repository.cancelOrder(orderId: order.orderId, reason: nil)
+        } catch let error as APIError where error.statusCode == 409 {
+            if let latest = try? await repository.fetchOrder(orderId: order.orderId) {
+                order = latest
+                await OrderLiveActivityController.update(for: latest)
+            } else {
+                order.cancelable = false
+            }
+            return .unavailable
+        } catch {
+            return .failed
+        }
+
+        if let latest = try? await repository.fetchOrder(orderId: order.orderId) {
+            order = latest
+        } else {
+            // 취소 요청은 이미 성공했다. 조회가 복구되면 서버의 시각과 환불 상태를 다시 가져온다.
+            order.status = .userCancelled
+            order.cancelable = false
+        }
+        await OrderLiveActivityController.end(for: order)
+        return .succeeded
     }
 
     // 주문에 담겼던 메뉴를 장바구니에 그대로 넣을 수 있는 형태로 돌려준다. 그때 고른 옵션(optionsSummary)은
