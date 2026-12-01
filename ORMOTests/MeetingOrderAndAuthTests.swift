@@ -113,6 +113,28 @@ struct MeetingOrderAndAuthTests {
         #expect(order.resolvedPickupDeadline == readyAt.addingTimeInterval(1_200))
     }
 
+    @Test func wrongCurrentPasswordReturnsOriginalUnauthorizedError() {
+        let data = Data(#"{"status":401,"code":"U004","message":"비밀번호가 올바르지 않아요"}"#.utf8)
+
+        #expect(!APIClient.shouldRefresh(status: 401, requiresAuth: true, data: data))
+    }
+
+    @Test func authenticatedExpiryAllowsTokenRefresh() {
+        let data = Data(#"{"status":401,"code":"C002","message":"다시 로그인해주세요"}"#.utf8)
+
+        #expect(APIClient.shouldRefresh(status: 401, requiresAuth: true, data: data))
+        #expect(!APIClient.shouldRefresh(status: 401, requiresAuth: false, data: data))
+        #expect(!APIClient.shouldRefresh(status: 403, requiresAuth: true, data: data))
+    }
+
+    @Test func authenticated401WithoutEnvelopeCodeAllowsTokenRefresh() {
+        let missingCode = Data(#"{"status":401}"#.utf8)
+        let malformed = Data("unauthorized".utf8)
+
+        #expect(APIClient.shouldRefresh(status: 401, requiresAuth: true, data: missingCode))
+        #expect(APIClient.shouldRefresh(status: 401, requiresAuth: true, data: malformed))
+    }
+
     @Test func accountLockDecodesBackendDeadline() throws {
         let json = """
         {

@@ -1,7 +1,7 @@
 import Foundation
 
-// 서버 공통 응답 봉투를 까서 돌려주는 단일 네트워크 진입점. 401을 받으면 refreshToken으로
-// 한 번 갱신을 시도하고, 그래도 안 되면(AUTH_003 등) 토큰을 지우고 .sessionExpired를 던진다 —
+// 인증 토큰이 유효하지 않은 401에서 refreshToken으로 한 번 갱신한다.
+// 갱신도 실패하면(AUTH_003 등) 토큰을 지우고 .sessionExpired를 던진다 —
 // 화면 쪽은 이 에러만 보고 로그인 화면으로 돌려보내면 된다.
 final class APIClient {
     static let shared = APIClient()
@@ -46,7 +46,9 @@ final class APIClient {
         let (data, response) = try await perform(endpoint)
         guard let http = response as? HTTPURLResponse else { return data }
 
-        guard http.statusCode == 401, endpoint.requiresAuth else { return data }
+        guard Self.shouldRefresh(status: http.statusCode, requiresAuth: endpoint.requiresAuth, data: data) else {
+            return data
+        }
 
         guard await refreshAccessToken() else {
             log(endpoint, "401 → 토큰 갱신도 실패, 세션 만료 처리")
@@ -55,6 +57,19 @@ final class APIClient {
         }
         let (retryData, _) = try await perform(endpoint)
         return retryData
+    }
+
+    static func shouldRefresh(status: Int, requiresAuth: Bool, data: Data) -> Bool {
+        guard status == 401, requiresAuth else { return false }
+
+        struct ErrorCodeBody: Decodable { let code: String }
+
+        // U004 등 업무 오류도 401을 사용하므로 응답 코드는 그대로 호출자에게 돌려준다.
+        guard let code = try? JSONDecoder().decode(ErrorCodeBody.self, from: data).code,
+              !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return true
+        }
+        return code == "C002"
     }
 
     private func perform(_ endpoint: Endpoint) async throws -> (Data, URLResponse) {
