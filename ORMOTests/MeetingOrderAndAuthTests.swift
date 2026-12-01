@@ -149,6 +149,65 @@ struct MeetingOrderAndAuthTests {
         #expect(response.data == nil)
     }
 
+    @Test func successfulEmailResetUnlocksLoginBeforeCompletionNavigation() async {
+        let login = await lockedLoginModel()
+        let reset = PasswordResetNewPasswordViewModel(
+            verificationToken: "email-proof",
+            passwordResetRepository: ResetRepositoryStub()
+        ) {
+            login.passwordResetSucceeded(email: "LOCKED@g.eulji.ac.kr")
+        }
+        reset.password = "new-password1"
+        reset.passwordConfirmation = reset.password
+        await reset.submitTapped()
+
+        #expect(reset.isCompleted)
+        #expect(!login.isLockedOut)
+        #expect(login.lockoutRemainingSeconds == 0)
+        #expect(login.emailLocalPart == "locked")
+        #expect(login.selectedSchoolEmailDomain == "g.eulji.ac.kr")
+        #expect(login.password.isEmpty)
+    }
+
+    @Test func failedEmailResetKeepsTheLoginLock() async {
+        let login = await lockedLoginModel()
+        let reset = PasswordResetNewPasswordViewModel(
+            verificationToken: "invalid-email-proof",
+            passwordResetRepository: ResetRepositoryStub(failure: .invalidURL)
+        ) {
+            login.passwordResetSucceeded(email: "locked@g.eulji.ac.kr")
+        }
+        reset.password = "new-password1"
+        reset.passwordConfirmation = reset.password
+        await reset.submitTapped()
+
+        #expect(!reset.isCompleted)
+        #expect(login.isLockedOut)
+        login.passwordResetSucceeded(email: "locked@g.eulji.ac.kr")
+    }
+
+    @Test func resetForDifferentEmailKeepsLockUntilUserSwitchesLoginForm() async {
+        let login = await lockedLoginModel()
+        let reset = PasswordResetNewPasswordViewModel(
+            verificationToken: "email-proof",
+            passwordResetRepository: ResetRepositoryStub()
+        ) {
+            login.passwordResetSucceeded(email: "different@g.eulji.ac.kr")
+        }
+        reset.password = "new-password1"
+        reset.passwordConfirmation = reset.password
+        await reset.submitTapped()
+
+        #expect(reset.isCompleted)
+        #expect(login.isLockedOut)
+        #expect(login.emailLocalPart == "locked")
+
+        login.passwordResetCompleted(email: "different@g.eulji.ac.kr")
+        #expect(!login.isLockedOut)
+        #expect(login.emailLocalPart == "different")
+        #expect(login.snackbarMessage == "비밀번호를 변경했어요")
+    }
+
     @Test func nicknameInputMatchesAllowedCharactersAndLength() {
         let model = SignUpProfileViewModel(repository: MockSignUpRepository())
         model.name = "오르모123ABC"
@@ -162,6 +221,21 @@ struct MeetingOrderAndAuthTests {
 
         model.name = "오르모34!"
         #expect(!model.isNameValid)
+    }
+
+    private func lockedLoginModel() async -> LoginViewModel {
+        let model = LoginViewModel(
+            authRepository: LockedLoginRepository(),
+            verificationCodeRepository: MockVerificationCodeRepository(),
+            schoolEmailDomainRepository: MockSchoolEmailDomainRepository()
+        )
+        model.emailLocalPart = "locked"
+        model.selectedSchoolEmailDomain = "g.eulji.ac.kr"
+        model.password = "old-password"
+        model.loginTapped()
+        await waitForSubmission(model)
+        #expect(model.isLockedOut)
+        return model
     }
 
     private func waitForSubmission(_ model: LoginViewModel) async {
@@ -205,6 +279,22 @@ private struct CancellationRepository: OrderRepository {
     }
 
     func fetchActiveOrderCount() async throws -> Int { 0 }
+}
+
+private struct LockedLoginRepository: AuthRepository {
+    func login(email: String, password: String, verificationToken: String?) async throws {
+        throw LoginFailure(lockedUntil: Date().addingTimeInterval(900))
+    }
+
+    func logout() async throws {}
+}
+
+private struct ResetRepositoryStub: PasswordResetRepository {
+    var failure: APIError?
+
+    func resetPassword(verificationToken: String, newPassword: String) async throws {
+        if let failure { throw failure }
+    }
 }
 
 private final class StudentAuthRepository: AuthRepository {

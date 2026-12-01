@@ -37,6 +37,7 @@ final class LoginViewModel {
     private let verificationCodeRepository: VerificationCodeRepository
     private var studentReverificationPassword: String?
     private let schoolEmailDomainRepository: SchoolEmailDomainRepository
+    private var lockedEmail: String?
     private var countdownTask: Task<Void, Never>?
     private var snackbarTask: Task<Void, Never>?
 
@@ -94,7 +95,7 @@ final class LoginViewModel {
                 isLoginSucceeded = true
             } catch let failure as LoginFailure {
                 if let lockedUntil = failure.lockedUntil {
-                    startLockout(until: lockedUntil)
+                    startLockout(until: lockedUntil, email: email)
                     return
                 }
                 if failure.requiresStudentReverification {
@@ -134,7 +135,17 @@ final class LoginViewModel {
         isPasswordResetRequested = true
     }
 
-    // 0.3.3 재설정 완료 화면에서 "로그인하기"를 탭하면 호출된다. 잠금을 풀고 이메일을 미리 채운 뒤 토스트를 보여준다.
+    // 재설정을 완료한 계정의 잠금만 성공 응답 시점에 해제한다.
+    func passwordResetSucceeded(email: String) {
+        guard lockedEmail?.caseInsensitiveCompare(email) == .orderedSame else { return }
+        clearLockout()
+        if "\(emailLocalPart)@\(selectedSchoolEmailDomain)".caseInsensitiveCompare(email) == .orderedSame {
+            password = ""
+            passwordErrorMessage = nil
+        }
+    }
+
+    // 완료 화면에서 "로그인하기"를 누르면 재설정한 계정으로 로그인 폼을 전환한다.
     func passwordResetCompleted(email: String) {
         let parts = email.split(separator: "@", maxSplits: 1)
         emailLocalPart = parts.first.map(String.init) ?? ""
@@ -142,13 +153,16 @@ final class LoginViewModel {
             selectedSchoolEmailDomain = String(parts[1])
         }
         password = ""
+        passwordErrorMessage = nil
+        clearLockout()
+        presentToast("비밀번호를 변경했어요")
+    }
 
-        lockoutRemainingSeconds = 0
+    private func clearLockout() {
         countdownTask?.cancel()
-
-        snackbarMessage = "비밀번호를 변경했어요"
-        snackbarIcon = .toastSuccessIcon
-        showSnackbar()
+        countdownTask = nil
+        lockedEmail = nil
+        lockoutRemainingSeconds = 0
     }
 
     // 비밀번호 변경·탈퇴 등 다른 화면에서 로그아웃된 뒤 로그인 화면에 띄워줄 토스트.
@@ -167,7 +181,8 @@ final class LoginViewModel {
         isRestrictedAccountDialogVisible = false
     }
 
-    private func startLockout(until lockedUntil: Date) {
+    private func startLockout(until lockedUntil: Date, email: String) {
+        lockedEmail = email
         lockoutRemainingSeconds = max(0, Int(ceil(lockedUntil.timeIntervalSinceNow)))
         snackbarMessage = "비밀번호 입력 횟수를 초과했어요"
         snackbarIcon = .alertIconLarge
@@ -180,7 +195,8 @@ final class LoginViewModel {
                 guard !Task.isCancelled else { return }
                 lockoutRemainingSeconds = max(0, Int(ceil(lockedUntil.timeIntervalSinceNow)))
             }
-            }
+            lockedEmail = nil
+        }
     }
 
     private func showSnackbar() {

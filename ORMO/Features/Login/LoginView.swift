@@ -57,7 +57,10 @@ struct LoginView: View {
                             signUpRouter.path.append(PasswordResetRoute.newPassword)
                         })
                     case .newPassword:
-                        PasswordResetNewPasswordView(verificationToken: signUpRouter.resetVerificationToken)
+                        let resetEmail = signUpRouter.resetEmail
+                        PasswordResetNewPasswordView(verificationToken: signUpRouter.resetVerificationToken) {
+                            viewModel.passwordResetSucceeded(email: resetEmail)
+                        }
                     case .completion:
                         PasswordResetCompletionView(onLoginTapped: {
                             viewModel.passwordResetCompleted(email: signUpRouter.resetEmail)

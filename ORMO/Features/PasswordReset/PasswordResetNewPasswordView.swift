@@ -8,8 +8,11 @@ struct PasswordResetNewPasswordView: View {
     @State private var isBottomCTAVisible = false
     @FocusState private var isFieldFocused: Bool
 
-    init(verificationToken: String) {
-        _viewModel = State(initialValue: PasswordResetNewPasswordViewModel(verificationToken: verificationToken))
+    init(verificationToken: String, onResetSucceeded: @escaping () -> Void = {}) {
+        _viewModel = State(initialValue: PasswordResetNewPasswordViewModel(
+            verificationToken: verificationToken,
+            onResetSucceeded: onResetSucceeded
+        ))
     }
 
     var body: some View {
