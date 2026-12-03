@@ -26,14 +26,26 @@ struct ORMOWidgetLiveActivity: Widget {
                     OrderActivityDynamicIslandExpandedView(attributes: context.attributes, state: context.state)
                 }
             } compactLeading: {
+                // Figma 94:638 "Leading" 컨테이너 실측: 높이가 26이 아니라 36.67이고, 그 안에
+                // 26×26 Ring이 위아래 5.335pt씩 여백을 두고 가운데 정렬돼 있다. 그래서 Figma와
+                // 동일하게 36.67pt 높이 컨테이너로 직접 감싸 가운데 정렬을 강제한다(디버깅 중
+                // 20×20으로 줄여봤었는데, 진짜 원인은 아래 compactTrailing 쪽이었다 — 26으로
+                // 되돌림).
                 OrderProgressRingView(
                     phase: context.state.phase,
                     pickupNumber: context.attributes.pickupNumber,
                     diameter: 26,
                     numberFontSize: 11
                 )
+                .frame(height: 36.67)
             } compactTrailing: {
+                // 아이콘이 알약 아래로 삐져나오던 실기기 버그(2026-12-02)의 진짜 원인은 여기였다:
+                // LiveOrderIllustrationView가 Lock Screen(60pt) 좌표를 diameter/60 비율로 축소해
+                // 쓰다 보니 26pt에서 오차가 쌓였다. 디자이너가 v5에서 Compact(26) 전용 합성 에셋
+                // (LiveOrderCompact*)을 새로 내보내줘서, 이제 비율 계산 자체가 없어 오차가 안
+                // 생긴다 — 그래서 바로 전에 임시로 넣었던 .offset(y: -4) 보정도 더는 필요 없다.
                 LiveOrderIllustrationView(phase: context.state.phase, diameter: 26)
+                    .frame(height: 36.67)
             } minimal: {
                 OrderProgressRingView(
                     phase: context.state.phase,

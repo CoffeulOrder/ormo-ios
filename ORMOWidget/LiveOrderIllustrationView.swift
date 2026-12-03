@@ -10,6 +10,16 @@ import SwiftUI
 // 60×60으로 보고돼서(스케일은 "그려지는 픽셀"만 줄이고 "차지하는 공간"은 안 줄인다), Dynamic
 // Island의 좁은 compact 슬롯에서 그 여백이 옆 칸(진행률 링)을 밀어내거나 덮어버렸다(실기기
 // 실측). 그래서 모든 좌표·크기를 diameter 비율로 직접 계산해 진짜 작은 레이아웃으로 그린다.
+//
+// — 그런데 바로 그 "Lock Screen(60pt) 좌표를 diameter/60으로 비율 축소" 방식이 Compact(26pt)
+// 에서 실기기 버그의 원인이었다(아이콘이 알약 밖으로 삐져나옴 — 2026-12-02 실기기 확인).
+// 디자이너가 Figma "1841:12005 Assets · 실시간 현황 v5 · 그림 조각"에서 Expanded(52)·
+// Compact(26) 전용으로 칸 크기와 완전히 같은 투명 PNG를 다시 내보내줬다("번호 순서대로
+// 겹치기만 하면 됨, offset 계산 없음"). 애니메이션을 안 쓰는 건 그대로라 조각을 또 겹칠
+// 필요도 없이, Figma가 이미 합성해 둔 "_full" 한 장만 받아 리소스 스크립트로 조각들을
+// 3x 해상도로 재조립해 Assets.xcassets에 넣었다(LiveOrderExpanded*/LiveOrderCompact*).
+// 그래서 Expanded·Compact는 비율 계산이 아예 없고, Lock Screen(60)만 기존 조각 조립 방식이
+// 남아있다(v5 에셋 시트에 60pt 버전이 없어서 그대로 둠).
 struct LiveOrderIllustrationView: View {
     let phase: OrderActivityAttributes.ContentState.Phase
     var diameter: CGFloat = 60
@@ -31,6 +41,48 @@ struct LiveOrderIllustrationView: View {
     )
 
     var body: some View {
+        Group {
+            if let flattenedAssetName {
+                Image(flattenedAssetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: diameter, height: diameter)
+            } else {
+                legacyLockScreenIllustration
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    // Expanded(52)·Compact(26)는 조각 좌표 계산이 필요 없는 v5 합성 에셋을 그대로 쓴다.
+    // 픽업 완료는 v5 시안에도 없는 단계라(확인 중·만드는 중·픽업 대기 3개뿐), 기존과 같은
+    // 이유로 픽업 대기와 같은 그림을 재사용한다.
+    private var flattenedAssetName: String? {
+        switch diameter {
+        case 52: expandedAssetName
+        case 26: compactAssetName
+        default: nil
+        }
+    }
+
+    private var expandedAssetName: String {
+        switch phase {
+        case .confirming: "LiveOrderExpandedOrder"
+        case .making: "LiveOrderExpandedMaking"
+        case .waitingPickup, .pickedUp: "LiveOrderExpandedReady"
+        }
+    }
+
+    private var compactAssetName: String {
+        switch phase {
+        case .confirming: "LiveOrderCompactOrder"
+        case .making: "LiveOrderCompactMaking"
+        case .waitingPickup, .pickedUp: "LiveOrderCompactReady"
+        }
+    }
+
+    // v5 에셋 시트에 없는 Lock Screen(60pt) 전용 — 기존 조각 조립 방식 그대로 유지.
+    private var legacyLockScreenIllustration: some View {
         ZStack(alignment: .topLeading) {
             switch phase {
             case .confirming:
@@ -49,7 +101,6 @@ struct LiveOrderIllustrationView: View {
         }
         .frame(width: diameter, height: diameter)
         .clipped()
-        .accessibilityHidden(true)
     }
 
     private var printer: some View {
@@ -100,6 +151,16 @@ struct LiveOrderIllustrationView: View {
         LiveOrderIllustrationView(phase: .confirming, diameter: 26)
         LiveOrderIllustrationView(phase: .making, diameter: 26)
         LiveOrderIllustrationView(phase: .waitingPickup, diameter: 26)
+    }
+    .padding()
+    .background(Color.black)
+}
+
+#Preview("Expanded (52pt)") {
+    HStack(spacing: 16) {
+        LiveOrderIllustrationView(phase: .confirming, diameter: 52)
+        LiveOrderIllustrationView(phase: .making, diameter: 52)
+        LiveOrderIllustrationView(phase: .waitingPickup, diameter: 52)
     }
     .padding()
     .background(Color.black)
