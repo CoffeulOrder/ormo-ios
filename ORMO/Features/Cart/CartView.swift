@@ -357,7 +357,6 @@ struct CartView: View {
 
             VStack(alignment: .leading, spacing: Spacing.spacing16) {
                 paymentRow("신용·체크카드", method: .card)
-                paymentRow("토스페이", method: .tossPay)
                 paymentRow("네이버페이", method: .naverPay)
                 paymentRow("카카오페이", method: .kakaoPay)
             }

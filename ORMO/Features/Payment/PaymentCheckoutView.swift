@@ -43,9 +43,6 @@ struct PaymentCheckoutView: View {
         switch paymentMethod {
         case .card:
             payMethod = .CARD
-        case .tossPay:
-            payMethod = .EASY_PAY
-            easyPay = PaymentRequestUnionEasyPay(easyPayProvider: .TOSSPAY)
         case .naverPay:
             payMethod = .EASY_PAY
             easyPay = PaymentRequestUnionEasyPay(easyPayProvider: .NAVERPAY)
