@@ -69,8 +69,25 @@ final class LoginViewModel {
     }
 
     func loginTapped() {
-        guard !isLockedOut, !isSubmitting else { return }
-        startLogin(email: "\(emailLocalPart)@\(selectedSchoolEmailDomain)", submittedPassword: password)
+        guard !isSubmitting else { return }
+        let email = "\(emailLocalPart)@\(selectedSchoolEmailDomain)"
+        // isLockedOut은 메모리 값이라 앱을 강제 종료했다 바로 다시 켜면 false로 돌아온다.
+        // 제출 직전에 영구 저장된 잠금도 한 번 더 확인해서, 그 경우에도 우회가 안 되게 한다.
+        if let lockedUntil = LoginAttemptThrottle.activeLockedUntil(email: email) {
+            startLockout(until: lockedUntil, email: email)
+            return
+        }
+        guard !isLockedOut else { return }
+        startLogin(email: email, submittedPassword: password)
+    }
+
+    // 화면에 들어올 때(백그라운드에서 돌아오는 경우 포함) 이미 걸려있는 잠금이 있으면
+    // 카운트다운·버튼 비활성화를 바로 복원한다.
+    func resumeLockoutIfNeeded() {
+        guard !emailLocalPart.isEmpty, !selectedSchoolEmailDomain.isEmpty else { return }
+        let email = "\(emailLocalPart)@\(selectedSchoolEmailDomain)"
+        guard let lockedUntil = LoginAttemptThrottle.activeLockedUntil(email: email) else { return }
+        startLockout(until: lockedUntil, email: email)
     }
 
     func completeStudentReverification(verificationToken: String) {
@@ -90,6 +107,7 @@ final class LoginViewModel {
             defer { isSubmitting = false }
             do {
                 try await authRepository.login(email: email, password: submittedPassword, verificationToken: verificationToken)
+                LoginAttemptThrottle.clear(email: email)
                 password = ""
                 passwordErrorMessage = nil
                 isLoginSucceeded = true
@@ -118,6 +136,10 @@ final class LoginViewModel {
                     return
                 }
                 if failure.isEmailInvalid || failure.isPasswordInvalid {
+                    if let lockedUntil = LoginAttemptThrottle.recordFailure(email: email) {
+                        startLockout(until: lockedUntil, email: email)
+                        return
+                    }
                     passwordErrorMessage = "이메일이나 비밀번호를 다시 확인해 주세요"
                     emailShakeTrigger += 1
                     passwordShakeTrigger += 1
@@ -161,6 +183,9 @@ final class LoginViewModel {
     private func clearLockout() {
         countdownTask?.cancel()
         countdownTask = nil
+        if let lockedEmail {
+            LoginAttemptThrottle.clear(email: lockedEmail)
+        }
         lockedEmail = nil
         lockoutRemainingSeconds = 0
     }
