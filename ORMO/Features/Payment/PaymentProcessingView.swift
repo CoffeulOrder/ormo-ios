@@ -225,6 +225,6 @@ struct PaymentProcessingView: View {
 }
 
 #Preview {
-    PaymentProcessingView(orderId: 1, paymentId: "mock-payment-1", paymentMethod: .tossPay, totalPrice: 12000, storeName: "을지대학교 범석관 카페", cart: CartStore())
+    PaymentProcessingView(orderId: 1, paymentId: "mock-payment-1", paymentMethod: .card, totalPrice: 12000, storeName: "을지대학교 범석관 카페", cart: CartStore())
         .environment(HomeRouter())
 }

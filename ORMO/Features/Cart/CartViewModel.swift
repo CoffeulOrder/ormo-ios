@@ -10,9 +10,9 @@ struct OrderUnavailableAlert: Identifiable, Hashable {
 final class CartViewModel {
     let cart: CartStore
     let store: Store?
-    // Figma 기본값: 테이크아웃 · 토스페이가 미리 선택되어 있다.
+    // Figma 기본값: 테이크아웃 · 신용·체크카드가 미리 선택되어 있다(토스페이 결제수단 제거로 변경).
     var pickupMethod: PickupMethod = .takeout
-    var paymentMethod: PaymentMethod = .tossPay
+    var paymentMethod: PaymentMethod = .card
     // 주문마다 다시 체크해야 한다(미리 체크 금지) — 화면을 새로 열 때마다 false로 시작한다.
     var hasAgreedToNoCancellation = false
     // nil이 아니면 "매장이 지금 주문을 못 받는다"는 Alert Dialog를 띄운다.
