@@ -140,6 +140,7 @@ struct LoginView: View {
             await viewModel.loadSchoolEmailDomainsIfNeeded()
         }
         .onAppear {
+            viewModel.resumeLockoutIfNeeded()
             // Figma smart-animate 타이밍: Title 0~17.5%(350ms), Bottom CTA 6~26%(지연 120ms, 400ms), ease-out
             withAnimation(.easeOut(duration: 0.35)) {
                 isTitleVisible = true
