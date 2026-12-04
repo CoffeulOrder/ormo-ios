@@ -26,9 +26,10 @@ struct CartLineItem: Identifiable, Hashable {
     var quantity: Int
     let unitPrice: Int
     let optionsSummary: String
-    // 주문 생성 API(POST /orders)가 요구하는 실제 옵션 항목 ID. 재주문처럼 옵션을 다시 고른 적
-    // 없는 경로에서는 빈 배열로 둔다(그런 주문은 어차피 서버에 새로 만들지 않거나, 옵션 없이도
-    // 되는 메뉴를 가정한다).
+    // 주문 생성 API(POST /orders)가 요구하는 실제 옵션 항목 ID. 재주문은 과거 주문엔 ID가 없어
+    // (서버가 옵션 이름 문자열만 내려줌) OrderReorderBuilder가 지금 메뉴의 옵션 이름과 매칭해
+    // 되살린다 — 매칭 실패한 옵션은 빠질 수 있다(완전히 새 메뉴를 고르는 경로가 아니면 기본값
+    // 빈 배열로 둔다).
     var optionItemIds: [String] = []
     // 담은 뒤 매장에서 품절 처리했을 때 true가 된다. 장바구니에는 남지만 결제 금액에서 빠진다.
     var isSoldOut: Bool = false
