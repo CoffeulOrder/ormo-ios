@@ -18,6 +18,7 @@ struct MyInfoView: View {
                     listItem("약관 및 정책", action: termsTapped)
                     listItem("로그아웃", action: logoutTapped)
                     listItem("탈퇴하기", textColor: Colors.textQuaternary, action: withdrawTapped)
+                    businessInfoFooter
                 }
             }
         }
@@ -128,6 +129,40 @@ struct MyInfoView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    // 사업자 정보 고지 — 전자상거래법상 쇼핑몰 화면에 상시 표기해야 하는 운영사(ORSO) 정보.
+    private var businessInfoFooter: some View {
+        VStack(alignment: .leading, spacing: Spacing.spacing12) {
+            Image(.ormoLogo)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(height: 24)
+                .foregroundStyle(Colors.textTertiary.opacity(0.6))
+                .padding(.bottom, Spacing.spacing12)
+
+            VStack(alignment: .leading, spacing: Spacing.spacing4) {
+                businessInfoRow("ORSO")
+                businessInfoRow("사업자등록번호 423-13-02948 · 통신판매업 신고번호 제2026-서울마포-3093호")
+                businessInfoRow("대표 고성민 · 대표번호 010-3065-0553")
+                businessInfoRow("서울특별시 마포구 독막로 221-35(신수동)")
+            }
+
+            Text("© 2026 ORSO All rights reserved.")
+                .typography(Typography.bodyXsMedium)
+                .foregroundStyle(Colors.textQuaternary.opacity(0.6))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Spacing.spacing20)
+        .padding(.top, Spacing.spacing48)
+        .padding(.bottom, Spacing.spacing40)
+    }
+
+    private func businessInfoRow(_ text: String) -> some View {
+        Text(text)
+            .typography(Typography.bodyXsMedium)
+            .foregroundStyle(Colors.textQuaternary.opacity(0.6))
     }
 
     private func orderHistoryTapped() {
