@@ -284,7 +284,7 @@ struct OrderDetailView: View {
         case .pickedUp: [1, 1, 1, 1]
         case .cancelled: [1, 0, 0, 0]
         case .userCancelled, .automaticallyCancelled, .pendingPayment, .expired, .unknown: [0, 0, 0, 0]
-        case .refunded, .partiallyRefunded: [1, 1, 1, 1]
+        case .refunded, .partiallyRefunded: viewModel.order.refundedProgress.map { $0 ? 1 : 0 }
         case .unclaimed: [1, 1, 1, 0]
         }
     }
@@ -332,9 +332,9 @@ struct OrderDetailView: View {
         case .refunded, .partiallyRefunded:
             return [
                 StepInfo(label: "주문 확인 중", time: order.confirmedAt, color: Colors.textSecondary),
-                StepInfo(label: "만드는 중", time: order.madeAt, color: Colors.textSecondary),
-                StepInfo(label: "픽업 대기", time: order.waitingAt, color: Colors.textSecondary),
-                StepInfo(label: "픽업 완료", time: order.pickedUpAt, color: Colors.textBrand)
+                StepInfo(label: "만드는 중", time: order.madeAt, color: order.madeAt == nil ? Colors.textTertiary : Colors.textSecondary),
+                StepInfo(label: "픽업 대기", time: order.waitingAt, color: order.waitingAt == nil ? Colors.textTertiary : Colors.textSecondary),
+                StepInfo(label: "픽업 완료", time: order.pickedUpAt, color: order.pickedUpAt == nil ? Colors.textTertiary : Colors.textBrand)
             ]
         case .unclaimed:
             return [

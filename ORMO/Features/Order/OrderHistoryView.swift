@@ -26,7 +26,7 @@ struct OrderHistoryView: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(Array(viewModel.orders.enumerated()), id: \.element.pickupNumber) { index, order in
+                        ForEach(Array(viewModel.orders.enumerated()), id: \.element.orderId) { index, order in
                             orderCard(order)
                             if index != viewModel.orders.count - 1 {
                                 Colors.backgroundLower.frame(height: Spacing.spacing12)
@@ -133,7 +133,7 @@ struct OrderHistoryView: View {
                     .frame(height: 1)
 
                 HStack {
-                    if order.status == .cancelled {
+                    if order.status.isCancelled {
                         Text("\(order.subtotalPrice.formatted())원")
                             .strikethrough()
                             .typography(Typography.bodyMdSemibold)
@@ -146,7 +146,7 @@ struct OrderHistoryView: View {
 
                     Spacer()
 
-                    Text(order.status == .cancelled ? "매장 주문 취소" : "픽업 완료")
+                    Text(order.status.historyLabel)
                         .typography(Typography.bodySmMedium)
                         .foregroundStyle(Colors.textSecondary)
                 }
@@ -161,7 +161,7 @@ struct OrderHistoryView: View {
 
     @ViewBuilder
     private func actionButton(for order: Order) -> some View {
-        if order.status == .cancelled {
+        if order.status.isCancelled {
             Button(action: { browseMenuTapped() }) {
                 Text("메뉴 보러 가기")
                     .typography(Typography.bodyMdSemibold)

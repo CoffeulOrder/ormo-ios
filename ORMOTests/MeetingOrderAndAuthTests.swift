@@ -70,6 +70,35 @@ struct MeetingOrderAndAuthTests {
         #expect(RemoteOrderRepository.mapStatus("NEW_SERVER_STATUS") == .unknown)
     }
 
+    @Test(arguments: [
+        ("COMPLETED", "픽업 완료", false),
+        ("CANCELED", "주문 취소", true),
+        ("REJECTED", "매장 주문 취소", true),
+        ("AUTO_CANCELED", "자동 취소", true),
+        ("REFUNDED", "환불 완료", false),
+        ("PARTIALLY_REFUNDED", "부분 환불", false),
+        ("UNCLAIMED", "미수령", false),
+        ("NEW_SERVER_STATUS", "상태 확인 중", false)
+    ])
+    func historyShowsActualStatus(serverStatus: String, label: String, isCancelled: Bool) {
+        let status = RemoteOrderRepository.mapStatus(serverStatus)
+        #expect(status.historyLabel == label)
+        #expect(status.isCancelled == isCancelled)
+    }
+
+    @Test func refundProgressUsesRecordedPickupTime() {
+        var order = Order.mock(storeName: "테스트 매장")
+        order.status = .refunded
+        #expect(order.refundedProgress == [true, false, false, false])
+
+        order.madeAt = order.paidAt
+        order.waitingAt = order.paidAt
+        #expect(order.refundedProgress == [true, true, true, false])
+
+        order.pickedUpAt = order.paidAt
+        #expect(order.refundedProgress == [true, true, true, true])
+    }
+
     @Test func studentVerificationRetriesLoginWithProof() async {
         let auth = StudentAuthRepository()
         let verification = StudentVerificationCodeRepository()

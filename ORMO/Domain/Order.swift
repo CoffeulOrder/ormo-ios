@@ -18,6 +18,32 @@ enum OrderStatus: Hashable, Codable {
     case unclaimed
     case automaticallyCancelled
     case partiallyRefunded
+
+    var historyLabel: String {
+        switch self {
+        case .confirming: "주문 확인 중"
+        case .accepted: "주문 수락"
+        case .pendingPayment: "결제 확인 중"
+        case .expired: "결제 만료"
+        case .unknown: "상태 확인 중"
+        case .making: "만드는 중"
+        case .waitingPickup: "픽업 대기"
+        case .cancelled: "매장 주문 취소"
+        case .pickedUp: "픽업 완료"
+        case .userCancelled: "주문 취소"
+        case .refunded: "환불 완료"
+        case .unclaimed: "미수령"
+        case .automaticallyCancelled: "자동 취소"
+        case .partiallyRefunded: "부분 환불"
+        }
+    }
+
+    var isCancelled: Bool {
+        switch self {
+        case .cancelled, .userCancelled, .automaticallyCancelled: true
+        default: false
+        }
+    }
 }
 
 struct OrderItem: Identifiable, Hashable, Codable {
@@ -57,6 +83,10 @@ struct Order: Hashable, Codable {
     var pickupDeadline: Date? = nil
 
     var canCancel: Bool { cancelable ?? (status == .confirming) }
+
+    var refundedProgress: [Bool] {
+        [true, madeAt != nil, waitingAt != nil, pickedUpAt != nil]
+    }
 
     var resolvedPickupDeadline: Date? {
         Self.resolvePickupDeadline(serverDeadline: pickupDeadline, readyAt: waitingAt)
