@@ -312,19 +312,39 @@ struct LoginView: View {
                 .typography(Typography.bodySmSemibold)
                 .foregroundStyle(Colors.textSecondary)
 
-            SecureField(
-                "",
-                text: $viewModel.password,
-                prompt: Text("비밀번호를 입력해 주세요").foregroundStyle(Colors.textQuaternary)
-            )
-            .focused($focusedField, equals: .password)
-            .textContentType(.password)
-            .submitLabel(.done)
-            .onSubmit {
-                focusedField = nil
-                viewModel.loginTapped()
+            HStack(spacing: Spacing.spacing8) {
+                Group {
+                    if viewModel.isPasswordVisible {
+                        TextField(
+                            "",
+                            text: $viewModel.password,
+                            prompt: Text("비밀번호를 입력해 주세요").foregroundStyle(Colors.textQuaternary)
+                        )
+                    } else {
+                        SecureField(
+                            "",
+                            text: $viewModel.password,
+                            prompt: Text("비밀번호를 입력해 주세요").foregroundStyle(Colors.textQuaternary)
+                        )
+                    }
+                }
+                .focused($focusedField, equals: .password)
+                .textContentType(.password)
+                .submitLabel(.done)
+                .onSubmit {
+                    focusedField = nil
+                    viewModel.loginTapped()
+                }
+                .typography(Typography.bodyMdRegular)
+
+                Button(action: { viewModel.isPasswordVisible.toggle() }) {
+                    Image(viewModel.isPasswordVisible ? .eyeIcon : .eyeOffIcon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
             }
-            .typography(Typography.bodyMdRegular)
             .padding(.horizontal, Spacing.spacing16)
             .frame(height: 56)
             .overlay(
