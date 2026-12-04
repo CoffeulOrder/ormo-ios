@@ -248,6 +248,7 @@ struct OrderCompleteView: View {
     private func notificationSheetAllowTapped() {
         Task {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+            await OrderPushRegistration.shared.refreshRegistration()
             Self.markNotificationPromptShown()
             showNotificationSheet = false
             router.path.append(HomeRoute.orderDetail(orderId: orderId))
