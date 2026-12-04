@@ -9,6 +9,7 @@ import SwiftUI
 
 @main
 struct ORMOApp: App {
+    @UIApplicationDelegateAdaptor(OrderPushAppDelegate.self) private var pushDelegate
 //    init() {
 //        print("API:", AppConfig.apiBaseURL, "mock:", AppConfig.useMock)
 //    }

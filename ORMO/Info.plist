@@ -21,5 +21,7 @@
 	</array>
 	<key>USE_MOCK</key>
 	<string>$(USE_MOCK)</string>
+	<key>ORMOAPNsEnvironment</key>
+	<string>$(ORMO_APNS_ENVIRONMENT)</string>
 </dict>
 </plist>

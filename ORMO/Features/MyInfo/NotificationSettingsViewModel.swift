@@ -46,6 +46,7 @@ final class NotificationSettingsViewModel {
         Task {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             await refreshSystemNotificationStatus()
+            await OrderPushRegistration.shared.refreshRegistration()
         }
     }
 

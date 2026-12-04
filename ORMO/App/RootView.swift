@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isSplashFinished = false
     // 세션 기준은 Keychain의 토큰(TokenStore) 하나다. 예전에는 LocalStore(Mock 전용 기기
     // 저장소)를 봤는데, RemoteAuthRepository는 TokenStore에만 저장해서 실서버로 로그인해도
@@ -22,6 +23,10 @@ struct RootView: View {
                 pendingLoginToast = message
                 isLoggedIn = false
             })
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await OrderPushRegistration.shared.refreshRegistration()
+            }
         } else {
             LoginView(
                 onAuthenticated: { isLoggedIn = true },

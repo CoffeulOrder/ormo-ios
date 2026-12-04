@@ -46,6 +46,7 @@ struct RemoteAuthRepository: AuthRepository {
 
     func logout() async throws {
         defer { TokenStore.shared.clear() }
+        await OrderPushRegistration.shared.unregister()
         guard let refreshToken = TokenStore.shared.refreshToken else { return }
         let endpoint = Endpoint(
             method: .post,
