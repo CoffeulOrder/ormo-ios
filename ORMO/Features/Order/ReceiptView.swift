@@ -1,12 +1,13 @@
 import SwiftUI
 
-// Figma "4.3.6 영수증" — 카드사·사업자 정보는 전부 Mock 고정값이다(실제 결제 연동 전까지는 의미 없는 값).
+// Figma "4.3.6 영수증" — GET /orders/{orderId}/receipt로 실제 주문·결제·사업자 정보를 받아 보여준다.
 struct ReceiptView: View {
     @Environment(\.dismiss) private var dismiss
-    let pickupNumber: Int
-    let storeName: String
-    let totalPrice: Int
-    let paidAt: Date
+    @State private var viewModel: ReceiptViewModel
+
+    init(orderId: Int, viewModel: ReceiptViewModel? = nil) {
+        _viewModel = State(initialValue: viewModel ?? ReceiptViewModel(orderId: orderId))
+    }
 
     private static let approvalDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -17,12 +18,22 @@ struct ReceiptView: View {
     var body: some View {
         VStack(spacing: 0) {
             topNavigationBar
-            ScrollView {
-                receiptContent
+            switch viewModel.loadState {
+            case .loading:
+                SkeletonLoadingView()
+            case .failed(let message):
+                errorView(message)
+            case .loaded:
+                if let receipt = viewModel.receipt {
+                    ScrollView {
+                        receiptContent(receipt)
+                    }
+                }
             }
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .task { await viewModel.load() }
     }
 
     private var topNavigationBar: some View {
@@ -58,9 +69,20 @@ struct ReceiptView: View {
         .background(Colors.backgroundDefault)
     }
 
-    private var receiptContent: some View {
+    private func errorView(_ message: String) -> some View {
+        ResultView(
+            icon: .alertCircleLargeIcon,
+            title: "영수증을 불러오지 못했어요",
+            message: message,
+            buttonTitle: "다시 시도",
+            action: { Task { await viewModel.load() } }
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    private func receiptContent(_ receipt: Receipt) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            receiptHeader
+            receiptHeader(receipt)
                 .padding(.bottom, Spacing.spacing24)
 
             Rectangle()
@@ -72,33 +94,33 @@ struct ReceiptView: View {
 
             thinDivider
 
-            itemsSection
+            itemsSection(receipt.items)
                 .padding(.vertical, Spacing.spacing16)
 
             thinDivider
 
-            totalsSection
+            totalsSection(receipt)
                 .padding(.vertical, Spacing.spacing16)
 
             thinDivider
 
             VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                receiptRow("결제 수단", "신용카드")
-                receiptRow("카드 번호", "1234-56**-****-7890")
-                receiptRow("할부", "일시불")
-                receiptRow("승인 번호", "12345678")
-                receiptRow("승인 일시", Self.approvalDateFormatter.string(from: paidAt))
+                receiptRow("결제 수단", paymentMethodLabel(receipt.payment))
+                receiptRow("카드 번호", receipt.payment.maskedCardNumber ?? "")
+                receiptRow("할부", installmentLabel(receipt.payment.installmentMonths))
+                receiptRow("승인 번호", receipt.payment.approvalNumber ?? "")
+                receiptRow("승인 일시", receipt.payment.approvedAt.map { Self.approvalDateFormatter.string(from: $0) } ?? "")
             }
             .padding(.vertical, Spacing.spacing16)
 
             thinDivider
 
             VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                receiptRow("상호", storeName)
-                receiptRow("대표자", "홍길동")
-                receiptRow("사업자등록번호", "000-00-00000")
-                receiptRow("대표 번호", "031-000-0000")
-                receiptRow("주소", "경기도 성남시 수정구 상성대로 567번길 1층 일부호(양지동)")
+                receiptRow("상호", receipt.seller.businessName ?? "")
+                receiptRow("대표자", receipt.seller.representativeName ?? "")
+                receiptRow("사업자등록번호", receipt.seller.businessRegistrationNumber ?? "")
+                receiptRow("대표 번호", receipt.seller.phone ?? "")
+                receiptRow("주소", receipt.seller.address ?? "")
             }
             .padding(.vertical, Spacing.spacing16)
         }
@@ -107,30 +129,43 @@ struct ReceiptView: View {
         .padding(.bottom, Spacing.spacing40)
     }
 
-    private var receiptHeader: some View {
+    private func receiptHeader(_ receipt: Receipt) -> some View {
         VStack(alignment: .leading, spacing: Spacing.spacing8) {
-            Text(storeName)
+            Text(receipt.storeName)
                 .typography(Typography.bodyLgMedium)
                 .foregroundStyle(Colors.textSecondary)
 
             HStack(spacing: Spacing.spacing4) {
-                Text("\(pickupNumber)번 |")
-                Text("\(totalPrice.formatted())원")
+                if let pickupNumber = receipt.pickupNumber {
+                    Text("\(pickupNumber)번 |")
+                }
+                Text("\(receipt.paidAmount.formatted())원")
             }
             .typography(Typography.displayXsSemibold)
             .foregroundStyle(Colors.textPrimary)
         }
     }
 
-    private var itemsSection: some View {
-        VStack(alignment: .leading, spacing: Spacing.spacing8) {
-            itemTableRow("아메리카노", "2,500", "1", "2,500", font: Typography.bodyMdRegular, color: Colors.textPrimary, nameFont: Typography.bodyMdSemibold)
-
-            Text("M / ICE")
-                .typography(Typography.bodySmRegular)
-                .foregroundStyle(Colors.textTertiary)
-
-            itemTableRow("(+) 샷추가", "500", "1", "500", font: Typography.bodySmRegular, color: Colors.textTertiary)
+    private func itemsSection(_ items: [ReceiptItem]) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.spacing12) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                VStack(alignment: .leading, spacing: Spacing.spacing4) {
+                    itemTableRow(
+                        item.menuName,
+                        item.unitPrice.formatted(),
+                        "\(item.quantity)",
+                        item.lineAmount.formatted(),
+                        font: Typography.bodyMdRegular,
+                        color: Colors.textPrimary,
+                        nameFont: Typography.bodyMdSemibold
+                    )
+                    if !item.options.isEmpty {
+                        Text(item.options.joined(separator: ", "))
+                            .typography(Typography.bodySmRegular)
+                            .foregroundStyle(Colors.textTertiary)
+                    }
+                }
+            }
         }
     }
 
@@ -159,11 +194,11 @@ struct ReceiptView: View {
         .foregroundStyle(color)
     }
 
-    private var totalsSection: some View {
+    private func totalsSection(_ receipt: Receipt) -> some View {
         VStack(alignment: .leading, spacing: Spacing.spacing8) {
-            totalRow("주문 금액", "\(totalPrice.formatted())")
-            totalRow("할인 금액", "0")
-            totalRow("결제 금액", "\(totalPrice.formatted())", font: Typography.bodyMdBold, color: Colors.textPrimary)
+            totalRow("주문 금액", "\(receipt.subtotalAmount.formatted())")
+            totalRow("할인 금액", "\(receipt.discountAmount.formatted())")
+            totalRow("결제 금액", "\(receipt.paidAmount.formatted())", font: Typography.bodyMdBold, color: Colors.textPrimary)
                 .padding(.top, Spacing.spacing8)
         }
     }
@@ -200,11 +235,24 @@ struct ReceiptView: View {
             .frame(maxWidth: .infinity)
     }
 
+    private func paymentMethodLabel(_ payment: ReceiptPayment) -> String {
+        switch payment.easyPayProvider {
+        case "NAVER_PAY": "네이버페이"
+        case "KAKAO_PAY": "카카오페이"
+        default: payment.method == "CARD" ? "신용·체크카드" : payment.method
+        }
+    }
+
+    private func installmentLabel(_ months: Int?) -> String {
+        guard let months, months > 1 else { return "일시불" }
+        return "\(months)개월"
+    }
+
     private func downloadTapped() {
         // TODO: 영수증 PDF·이미지 저장 (이번 범위 밖)
     }
 }
 
 #Preview {
-    ReceiptView(pickupNumber: 27, storeName: "범석관 카페", totalPrice: 3000, paidAt: Date())
+    ReceiptView(orderId: 1)
 }

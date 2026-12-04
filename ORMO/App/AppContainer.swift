@@ -21,6 +21,7 @@ final class AppContainer {
     let liveOrderRepository: LiveOrderRepository
 
     let paymentRepository: PaymentRepository
+    let receiptRepository: ReceiptRepository
 
     private init() {
         let useMock = AppConfig.useMock
@@ -44,5 +45,6 @@ final class AppContainer {
         liveOrderRepository = useMock ? MockLiveOrderRepository() : RemoteLiveOrderRepository()
 
         paymentRepository = useMock ? MockPaymentRepository() : RemotePaymentRepository()
+        receiptRepository = useMock ? MockReceiptRepository() : RemoteReceiptRepository()
     }
 }

@@ -21,7 +21,7 @@ enum HomeRoute: Hashable {
     case orderComplete(orderId: Int, pickupNumber: Int, storeName: String, queueCount: Int)
     case orderDetail(orderId: Int)
     case orderDetailHistory(Order)
-    case receipt(pickupNumber: Int, storeName: String, totalPrice: Int, paidAt: Date)
+    case receipt(orderId: Int)
     case myInfo
     case orderHistory
     case changePassword

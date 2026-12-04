@@ -168,8 +168,8 @@ struct HomeMenuView: View {
                         OrderDetailView(orderId: orderId, cart: cart)
                     case .orderDetailHistory(let order):
                         OrderDetailView(order: order, cart: cart)
-                    case .receipt(let pickupNumber, let storeName, let totalPrice, let paidAt):
-                        ReceiptView(pickupNumber: pickupNumber, storeName: storeName, totalPrice: totalPrice, paidAt: paidAt)
+                    case .receipt(let orderId):
+                        ReceiptView(orderId: orderId)
                     case .myInfo:
                         MyInfoView(onLogout: onLogout)
                     case .orderHistory:
