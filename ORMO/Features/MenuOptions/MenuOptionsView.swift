@@ -4,6 +4,8 @@ struct MenuOptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(HomeRouter.self) private var router
     @State private var viewModel: MenuOptionsViewModel
+    @State private var isHeaderVisible = false
+    @State private var isBottomCTAVisible = false
 
     let searchableMenuItems: [MenuItem]
     let onAddedToCart: () -> Void
@@ -68,6 +70,15 @@ struct MenuOptionsView: View {
         .ignoresSafeArea(.keyboard)
         .toolbar(.hidden, for: .navigationBar)
         .animation(.easeOut(duration: 0.2), value: viewModel.isSnackbarVisible)
+        .sensoryFeedback(.impact(weight: .medium), trigger: viewModel.didAddToCart)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35)) {
+                isHeaderVisible = true
+            }
+            withAnimation(.easeOut(duration: 0.4).delay(0.12)) {
+                isBottomCTAVisible = true
+            }
+        }
         .task {
             await viewModel.load()
         }
@@ -138,6 +149,8 @@ struct MenuOptionsView: View {
         .padding(.horizontal, Spacing.spacing20)
         .padding(.vertical, Spacing.spacing16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .opacity(isHeaderVisible ? 1 : 0)
+        .offset(y: isHeaderVisible ? 0 : 10)
     }
 
     private var quantityPicker: some View {
@@ -299,6 +312,8 @@ struct MenuOptionsView: View {
             .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
+        .opacity(isBottomCTAVisible ? 1 : 0)
+        .offset(y: isBottomCTAVisible ? 0 : 32)
         .ignoresSafeArea(edges: .bottom)
     }
 

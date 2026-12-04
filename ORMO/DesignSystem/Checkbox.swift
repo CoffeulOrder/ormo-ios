@@ -28,6 +28,14 @@ struct Checkbox: View {
                 }
             }
             .frame(width: size, height: size)
+            .keyframeAnimator(initialValue: CGFloat(1), trigger: isSelected) { content, scale in
+                content.scaleEffect(scale)
+            } keyframes: { _ in
+                KeyframeTrack {
+                    CubicKeyframe(1.25, duration: 0.1)
+                    CubicKeyframe(1.0, duration: 0.15)
+                }
+            }
     }
 
     private var fillColor: Color {

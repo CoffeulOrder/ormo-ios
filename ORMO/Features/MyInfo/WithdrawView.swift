@@ -4,6 +4,8 @@ struct WithdrawView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = WithdrawViewModel()
     @FocusState private var isPasswordFocused: Bool
+    @State private var isTitleVisible = false
+    @State private var isBottomCTAVisible = false
     let onWithdrawn: () -> Void
 
     var body: some View {
@@ -23,6 +25,14 @@ struct WithdrawView: View {
         .contentShape(Rectangle())
         .onTapGesture { isPasswordFocused = false }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35)) {
+                isTitleVisible = true
+            }
+            withAnimation(.easeOut(duration: 0.4).delay(0.12)) {
+                isBottomCTAVisible = true
+            }
+        }
     }
 
     private var topNavigationBar: some View {
@@ -50,6 +60,8 @@ struct WithdrawView: View {
             .padding(.horizontal, Spacing.spacing20)
             .padding(.vertical, 10) // Figma 원본값이 10px (spacing 토큰 중 일치 항목 없음)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(isTitleVisible ? 1 : 0)
+            .offset(y: isTitleVisible ? 0 : 10)
     }
 
     private var passwordField: some View {
@@ -162,6 +174,8 @@ struct WithdrawView: View {
             .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
+        .opacity(isBottomCTAVisible ? 1 : 0)
+        .offset(y: isBottomCTAVisible ? 0 : 32)
         .ignoresSafeArea(edges: .bottom)
     }
 

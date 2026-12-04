@@ -21,7 +21,9 @@ struct OrderHistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             topNavigationBar
-            if viewModel.isLoaded && viewModel.orders.isEmpty {
+            if !viewModel.isLoaded {
+                SkeletonLoadingView()
+            } else if viewModel.orders.isEmpty {
                 emptyView
             } else {
                 ScrollView {
@@ -34,6 +36,7 @@ struct OrderHistoryView: View {
                         }
                     }
                 }
+                .refreshable { await viewModel.refresh() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

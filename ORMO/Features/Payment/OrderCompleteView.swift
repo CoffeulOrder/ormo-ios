@@ -57,6 +57,7 @@ struct OrderCompleteView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sensoryFeedback(.success, trigger: appeared)
         .onAppear {
             appeared = true
             router.liveOrderRefreshTrigger += 1

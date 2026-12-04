@@ -4,6 +4,7 @@ struct NotificationSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var viewModel = NotificationSettingsViewModel()
+    @State private var isContentVisible = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,11 +58,18 @@ struct NotificationSettingsView: View {
                         )
                     )
                 }
+                .opacity(isContentVisible ? 1 : 0)
+                .offset(y: isContentVisible ? 0 : 10)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35)) {
+                isContentVisible = true
+            }
+        }
         .task {
             await viewModel.refreshSystemNotificationStatus()
         }

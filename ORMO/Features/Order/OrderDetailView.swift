@@ -120,6 +120,13 @@ struct OrderDetailView: View {
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
         .toolbar(.hidden, for: .navigationBar)
+        .sensoryFeedback(trigger: toast) { _, newValue in
+            switch newValue?.tone {
+            case .positive: .success
+            case .critical: .warning
+            case nil: nil
+            }
+        }
         .task { await viewModel.start() }
     }
 
