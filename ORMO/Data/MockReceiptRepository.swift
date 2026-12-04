@@ -40,6 +40,7 @@ struct MockReceiptRepository: ReceiptRepository {
             refundStatus: order.refundStatus,
             payment: ReceiptPayment(
                 method: "CARD",
+                methodCode: nil,
                 easyPayProvider: nil,
                 maskedCardNumber: "1234-56**-****-7890",
                 installmentMonths: nil,
