@@ -12,6 +12,8 @@ struct OrderCompleteView: View {
     @State private var appeared = false
     @State private var showNotificationSheet = false
 
+    private let orderRepository: OrderRepository = AppContainer.shared.orderRepository
+
     private struct FadeUpMotion {
         var translateY: CGFloat
         var opacity: Double = 0
@@ -58,7 +60,18 @@ struct OrderCompleteView: View {
         .onAppear {
             appeared = true
             router.liveOrderRefreshTrigger += 1
+            // 예전엔 OrderDetailViewModel.start()에서만 Live Activity를 시작해서, 이 화면에서
+            // "주문 상태 보기"를 안 누르고 닫거나 추가 주문하면 Dynamic Island·알림센터에 아예
+            // 안 떴다(실사용 확인). 주문이 이미 결제 완료된 시점이라 여기서 바로 시작한다 —
+            // 나중에 주문 상세로 들어가도 OrderLiveActivityController.start가 이미 떠 있는
+            // Activity는 다시 시작하지 않으니 중복 걱정은 없다.
+            Task { await startLiveActivityIfNeeded() }
         }
+    }
+
+    private func startLiveActivityIfNeeded() async {
+        guard let order = try? await orderRepository.fetchOrder(orderId: orderId) else { return }
+        await OrderLiveActivityController.start(for: order, queueCount: queueCount)
     }
 
     private var topNavigationBar: some View {
