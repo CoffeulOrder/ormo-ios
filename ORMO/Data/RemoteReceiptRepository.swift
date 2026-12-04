@@ -1,6 +1,12 @@
 import Foundation
 
 struct RemoteReceiptRepository: ReceiptRepository {
+    private let client: APIClient
+
+    init(client: APIClient = .shared) {
+        self.client = client
+    }
+
     private struct StoreRefData: Decodable {
         let storeId: Int
         let name: String
@@ -23,7 +29,8 @@ struct RemoteReceiptRepository: ReceiptRepository {
     }
 
     private struct PaymentData: Decodable {
-        let method: String
+        let method: String?
+        let methodCode: String?
         let easyPayProvider: String?
         let maskedCardNumber: String?
         let installmentMonths: Int?
@@ -35,7 +42,7 @@ struct RemoteReceiptRepository: ReceiptRepository {
         let orderId: Int
         let store: StoreRefData
         let pickupNo: Int?
-        let seller: SellerData
+        let seller: SellerData?
         let items: [ReceiptItemData]
         let subtotalAmount: Int
         let discountAmount: Int
@@ -47,19 +54,21 @@ struct RemoteReceiptRepository: ReceiptRepository {
 
     func fetchReceipt(orderId: Int) async throws -> Receipt {
         let endpoint = Endpoint(method: .get, path: "/api/v1/orders/\(orderId)/receipt")
-        let data: ReceiptData = try await APIClient.shared.send(endpoint, decodingDataAs: ReceiptData.self)
+        let data: ReceiptData = try await client.send(endpoint, decodingDataAs: ReceiptData.self)
 
         return Receipt(
             orderId: data.orderId,
             storeName: data.store.name,
             pickupNumber: data.pickupNo,
-            seller: ReceiptSeller(
-                businessName: data.seller.businessName,
-                representativeName: data.seller.representativeName,
-                businessRegistrationNumber: data.seller.businessRegistrationNumber,
-                phone: data.seller.phone,
-                address: data.seller.address
-            ),
+            seller: data.seller.map {
+                ReceiptSeller(
+                    businessName: $0.businessName,
+                    representativeName: $0.representativeName,
+                    businessRegistrationNumber: $0.businessRegistrationNumber,
+                    phone: $0.phone,
+                    address: $0.address
+                )
+            },
             items: data.items.map {
                 ReceiptItem(
                     menuName: $0.menuName,
@@ -76,6 +85,7 @@ struct RemoteReceiptRepository: ReceiptRepository {
             refundStatus: data.refundStatus,
             payment: ReceiptPayment(
                 method: data.payment.method,
+                methodCode: data.payment.methodCode,
                 easyPayProvider: data.payment.easyPayProvider,
                 maskedCardNumber: data.payment.maskedCardNumber,
                 installmentMonths: data.payment.installmentMonths,

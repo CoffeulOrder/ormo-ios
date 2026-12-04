@@ -1,19 +1,18 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // Figma "4.3.6 영수증" — GET /orders/{orderId}/receipt로 실제 주문·결제·사업자 정보를 받아 보여준다.
 struct ReceiptView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var viewModel: ReceiptViewModel
+    @State private var exportDocument: ReceiptImageDocument?
+    @State private var isExporting = false
+    @State private var showExportError = false
 
     init(orderId: Int, viewModel: ReceiptViewModel? = nil) {
         _viewModel = State(initialValue: viewModel ?? ReceiptViewModel(orderId: orderId))
     }
-
-    private static let approvalDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy.MM.dd HH:mm"
-        return formatter
-    }()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +25,7 @@ struct ReceiptView: View {
             case .loaded:
                 if let receipt = viewModel.receipt {
                     ScrollView {
-                        receiptContent(receipt)
+                        ReceiptContent(receipt: receipt)
                     }
                 }
             }
@@ -34,6 +33,22 @@ struct ReceiptView: View {
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
+        .fileExporter(
+            isPresented: $isExporting,
+            document: exportDocument,
+            contentTypes: [.png],
+            defaultFilename: viewModel.receipt.map { "ORMO-영수증-\($0.orderId)" },
+            onCompletion: { result in
+                exportDocument = nil
+                if case .failure = result { showExportError = true }
+            },
+            onCancellation: { exportDocument = nil }
+        )
+        .alert("영수증을 저장하지 못했어요", isPresented: $showExportError) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("다시 시도해주세요")
+        }
     }
 
     private var topNavigationBar: some View {
@@ -62,6 +77,8 @@ struct ReceiptView: View {
                         .frame(width: 40, height: 40)
                 }
                 .buttonStyle(.plain)
+                .disabled(viewModel.loadState != .loaded || viewModel.receipt == nil || isExporting)
+                .accessibilityLabel("영수증 저장")
             }
         }
         .padding(.horizontal, Spacing.spacing8)
@@ -80,7 +97,28 @@ struct ReceiptView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 
-    private func receiptContent(_ receipt: Receipt) -> some View {
+    private func downloadTapped() {
+        guard viewModel.loadState == .loaded, let receipt = viewModel.receipt else { return }
+
+        do {
+            exportDocument = try ReceiptImageDocument.render(receipt: receipt, colorScheme: colorScheme)
+            isExporting = true
+        } catch {
+            showExportError = true
+        }
+    }
+}
+
+struct ReceiptContent: View {
+    let receipt: Receipt
+
+    private static let approvalDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy.MM.dd HH:mm"
+        return formatter
+    }()
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             receiptHeader(receipt)
                 .padding(.bottom, Spacing.spacing24)
@@ -105,9 +143,9 @@ struct ReceiptView: View {
             thinDivider
 
             VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                receiptRow("결제 수단", paymentMethodLabel(receipt.payment))
+                receiptRow("결제 수단", receipt.payment.methodLabel)
                 receiptRow("카드 번호", receipt.payment.maskedCardNumber ?? "")
-                receiptRow("할부", installmentLabel(receipt.payment.installmentMonths))
+                receiptRow("할부", receipt.payment.installmentLabel)
                 receiptRow("승인 번호", receipt.payment.approvalNumber ?? "")
                 receiptRow("승인 일시", receipt.payment.approvedAt.map { Self.approvalDateFormatter.string(from: $0) } ?? "")
             }
@@ -116,11 +154,11 @@ struct ReceiptView: View {
             thinDivider
 
             VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                receiptRow("상호", receipt.seller.businessName ?? "")
-                receiptRow("대표자", receipt.seller.representativeName ?? "")
-                receiptRow("사업자등록번호", receipt.seller.businessRegistrationNumber ?? "")
-                receiptRow("대표 번호", receipt.seller.phone ?? "")
-                receiptRow("주소", receipt.seller.address ?? "")
+                receiptRow("상호", receipt.seller?.businessName ?? "")
+                receiptRow("대표자", receipt.seller?.representativeName ?? "")
+                receiptRow("사업자등록번호", receipt.seller?.businessRegistrationNumber ?? "")
+                receiptRow("대표 번호", receipt.seller?.phone ?? "")
+                receiptRow("주소", receipt.seller?.address ?? "")
             }
             .padding(.vertical, Spacing.spacing16)
         }
@@ -200,6 +238,12 @@ struct ReceiptView: View {
             totalRow("할인 금액", "\(receipt.discountAmount.formatted())")
             totalRow("결제 금액", "\(receipt.paidAmount.formatted())", font: Typography.bodyMdBold, color: Colors.textPrimary)
                 .padding(.top, Spacing.spacing8)
+            if receipt.refundedAmount > 0 {
+                totalRow("환불 누계", "\(receipt.refundedAmount.formatted())")
+            }
+            if let statusLabel = receipt.refundStatusLabel {
+                receiptRow("환불 상태", statusLabel)
+            }
         }
     }
 
@@ -235,22 +279,6 @@ struct ReceiptView: View {
             .frame(maxWidth: .infinity)
     }
 
-    private func paymentMethodLabel(_ payment: ReceiptPayment) -> String {
-        switch payment.easyPayProvider {
-        case "NAVER_PAY": "네이버페이"
-        case "KAKAO_PAY": "카카오페이"
-        default: payment.method == "CARD" ? "신용·체크카드" : payment.method
-        }
-    }
-
-    private func installmentLabel(_ months: Int?) -> String {
-        guard let months, months > 1 else { return "일시불" }
-        return "\(months)개월"
-    }
-
-    private func downloadTapped() {
-        // TODO: 영수증 PDF·이미지 저장 (이번 범위 밖)
-    }
 }
 
 #Preview {
