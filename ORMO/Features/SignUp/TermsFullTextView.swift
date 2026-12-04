@@ -11,11 +11,11 @@ struct TermsFullTextView: View {
                 VStack(alignment: .leading, spacing: Spacing.spacing24) {
                     ForEach(document.articles, id: \.heading) { article in
                         VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                            Text(article.heading)
+                            Text(LocalizedStringKey(article.heading))
                                 .typography(Typography.bodyMdSemibold)
                                 .foregroundStyle(Colors.textPrimary)
 
-                            Text(article.body)
+                            Text(LocalizedStringKey(article.body))
                                 .typography(Typography.bodyMdRegular)
                                 .foregroundStyle(Colors.textSecondary)
                         }
@@ -47,7 +47,7 @@ struct TermsFullTextView: View {
             }
             .padding(.horizontal, Spacing.spacing8)
 
-            Text(document.title)
+            Text(LocalizedStringKey(document.title))
                 .typography(Typography.bodyLgSemibold)
                 .foregroundStyle(Colors.textStrong)
         }

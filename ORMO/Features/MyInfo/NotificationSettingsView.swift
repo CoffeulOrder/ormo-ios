@@ -116,10 +116,10 @@ struct NotificationSettingsView: View {
                     .frame(width: 20, height: 20)
 
                 VStack(alignment: .leading, spacing: Spacing.spacing2) {
-                    Text(title)
+                    Text(LocalizedStringKey(title))
                         .typography(Typography.bodySmBold)
                         .foregroundStyle(Colors.textWarning)
-                    Text(message)
+                    Text(LocalizedStringKey(message))
                         .typography(Typography.bodySmRegular)
                         .foregroundStyle(Colors.textSecondary)
                 }
@@ -137,7 +137,7 @@ struct NotificationSettingsView: View {
     }
 
     private func sectionHeader(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .typography(Typography.bodyLgSemibold)
             .foregroundStyle(Colors.textSecondary)
             .padding(.horizontal, Spacing.spacing20)
@@ -150,10 +150,10 @@ struct NotificationSettingsView: View {
     private func listItem(title: String, description: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: Spacing.spacing12) {
             VStack(alignment: .leading, spacing: Spacing.spacing2) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyMdMedium)
                     .foregroundStyle(Colors.textPrimary)
-                Text(description)
+                Text(LocalizedStringKey(description))
                     .typography(Typography.bodySmRegular)
                     .foregroundStyle(Colors.textTertiary)
             }

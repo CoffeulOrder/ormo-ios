@@ -149,7 +149,7 @@ struct OrderHistoryView: View {
 
                     Spacer()
 
-                    Text(order.status.historyLabel)
+                    Text(LocalizedStringKey(order.status.historyLabel))
                         .typography(Typography.bodySmMedium)
                         .foregroundStyle(Colors.textSecondary)
                 }

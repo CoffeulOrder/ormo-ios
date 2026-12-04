@@ -163,10 +163,10 @@ struct OrderCompleteView: View {
 
     private func infoRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.spacing16) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .foregroundStyle(Colors.textTertiary)
                 .fixedSize()
-            Text(value)
+            Text(LocalizedStringKey(value))
                 .foregroundStyle(Colors.textPrimary)
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: .infinity, alignment: .trailing)

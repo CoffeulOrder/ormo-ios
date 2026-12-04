@@ -94,7 +94,7 @@ struct PaymentFailureView: View {
 
     private func actionButton(_ title: String, style: ActionButtonStyle, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .typography(Typography.bodyLgSemibold)
                 .foregroundStyle(style == .solid ? Colors.textOnFill : Colors.textBrand)
                 .frame(maxWidth: .infinity)

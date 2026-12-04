@@ -109,7 +109,7 @@ struct StoreSelectionView: View {
                         Text(hangulWrapping: store.name)
                             .typography(Typography.bodyMdSemibold)
                             .foregroundStyle(Colors.textPrimary)
-                        Text(statusText(for: store.status))
+                        statusText(for: store.status)
                             .typography(Typography.bodySmMedium)
                             .foregroundStyle(statusColor(for: store.status))
                     }
@@ -138,11 +138,11 @@ struct StoreSelectionView: View {
     }
 
     // 잠시 쉬어요(브레이크타임)는 영업 종료와 달리 메뉴를 계속 볼 수 있어, 흐리게 처리하지 않는다.
-    private func statusText(for status: StoreOperatingStatus) -> String {
+    private func statusText(for status: StoreOperatingStatus) -> Text {
         switch status {
-        case .open: "영업 중"
-        case .paused(let resumesAtText): "잠시 쉬어요 · \(resumesAtText) 재개"
-        case .closed: "영업 종료"
+        case .open: Text("영업 중")
+        case .paused(let resumesAtText): Text("잠시 쉬어요 · \(resumesAtText) 재개")
+        case .closed: Text("영업 종료")
         }
     }
 
@@ -271,7 +271,7 @@ struct StoreSelectionView: View {
     }
 
     private func statusBadge(for status: StoreOperatingStatus) -> some View {
-        Text(statusText(for: status))
+        statusText(for: status)
             .typography(Typography.bodyXsMedium)
             .foregroundStyle(statusBadgeForeground(for: status))
             .padding(.horizontal, Spacing.spacing8)
@@ -297,7 +297,7 @@ struct StoreSelectionView: View {
     }
 
     private func sheetSectionTitle(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .typography(Typography.bodyLgSemibold)
             .foregroundStyle(Colors.textPrimary)
             .padding(.top, Spacing.spacing8)
@@ -305,7 +305,7 @@ struct StoreSelectionView: View {
 
     private func operatingHoursRow(day: String, hours: String) -> some View {
         HStack {
-            Text(day)
+            Text(LocalizedStringKey(day))
                 .typography(Typography.bodyMdRegular)
                 .foregroundStyle(Colors.textSecondary)
             Spacer()

@@ -217,7 +217,7 @@ struct CartView: View {
         Button(action: { viewModel.pickupMethod = method }) {
             HStack(spacing: Spacing.spacing12) {
                 Radio(isSelected: viewModel.pickupMethod == method, size: 20)
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyMdRegular)
                     .foregroundStyle(Colors.textPrimary)
                 Spacer()
@@ -369,7 +369,7 @@ struct CartView: View {
         Button(action: { viewModel.paymentMethod = method }) {
             HStack(spacing: Spacing.spacing12) {
                 Radio(isSelected: viewModel.paymentMethod == method, size: 20)
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyMdRegular)
                     .foregroundStyle(Colors.textPrimary)
                 Spacer()
@@ -446,7 +446,7 @@ struct CartView: View {
 
     private func removalSnackbar(_ message: String) -> some View {
         HStack(spacing: Spacing.spacing12) {
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodyMdSemibold)
                 .foregroundStyle(Colors.textOnFill)
 

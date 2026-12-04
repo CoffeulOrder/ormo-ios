@@ -178,6 +178,8 @@ struct HomeMenuView: View {
                         ChangePasswordView()
                     case .notificationSettings:
                         NotificationSettingsView()
+                    case .languageSettings:
+                        LanguageSettingsView()
                     case .termsAndPolicy:
                         TermsAndPolicyView()
                     case .termsDocument(let document):
@@ -363,7 +365,7 @@ struct HomeMenuView: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
 
-            Text(viewModel.cartSnackbarMessage)
+            Text(LocalizedStringKey(viewModel.cartSnackbarMessage))
                 .typography(Typography.bodyMdSemibold)
                 .foregroundStyle(Colors.textOnFill)
         }
@@ -1057,12 +1059,12 @@ struct HomeMenuView: View {
                 // 보이지 않지만 항상 Bold 폭으로 레이아웃을 고정한다. 선택 시 폰트가 Bold로
                 // 바뀌면서 탭 너비(= 밑줄 좌표 기준)가 흔들려, 밑줄이 전환 도중 잘못된
                 // 위치로 스냅되던 문제의 원인이었다.
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyLgBold)
                     .opacity(0)
                     .accessibilityHidden(true)
 
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(isSelected ? Typography.bodyLgBold : Typography.bodyLgSemibold)
                     .foregroundStyle(isSelected ? Colors.textPrimary : Colors.textTertiary)
                     .animation(nil, value: isSelected)
@@ -1146,7 +1148,7 @@ struct HomeMenuView: View {
     }
 
     private func categoryLabel(_ title: String) -> some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .typography(Typography.bodyLgBold)
             .foregroundStyle(Colors.textPrimary)
             .padding(.horizontal, Spacing.spacing20)
@@ -1250,7 +1252,7 @@ struct HomeMenuView: View {
                 .typography(Typography.bodyMdRegular)
                 .foregroundStyle(Colors.textSecondary)
 
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .typography(Typography.bodyMdRegular)
                 .foregroundStyle(Colors.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)

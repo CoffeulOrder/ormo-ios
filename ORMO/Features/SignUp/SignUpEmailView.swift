@@ -153,7 +153,7 @@ struct SignUpEmailView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
 
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textDanger)
         }

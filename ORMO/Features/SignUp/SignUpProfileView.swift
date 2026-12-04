@@ -116,7 +116,7 @@ struct SignUpProfileView: View {
     }
 
     private var titleView: some View {
-        Text(titleText)
+        Text(LocalizedStringKey(titleText))
             .typography(Typography.displayXsSemibold)
             .foregroundStyle(Colors.textPrimary)
             .padding(.horizontal, Spacing.spacing20)
@@ -276,7 +276,7 @@ struct SignUpProfileView: View {
                 .scaledToFit()
                 .frame(width: 20, height: 20)
 
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .typography(Typography.bodySmMedium)
                 .foregroundStyle(isSatisfied ? Colors.textBrand : Colors.textTertiary)
         }
@@ -338,7 +338,7 @@ struct SignUpProfileView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
 
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textDanger)
         }
