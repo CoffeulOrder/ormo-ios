@@ -6,6 +6,7 @@ final class LoginViewModel {
 
     var emailLocalPart: String = ""
     var password: String = ""
+    var isPasswordVisible = false
 
     var schoolEmailDomains: [String] = []
     var selectedSchoolEmailDomain: String = ""

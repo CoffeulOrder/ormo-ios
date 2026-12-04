@@ -51,7 +51,7 @@ struct SchoolEmailDomainSheet: View {
 #Preview {
     SchoolEmailDomainSheet(
         domains: ["g.eulji.ac.kr", "eulji.ac.kr"],
-        selectedDomain: "eulji.ac.kr",
+        selectedDomain: "g.eulji.ac.kr",
         onSelect: { _ in }
     )
 }
