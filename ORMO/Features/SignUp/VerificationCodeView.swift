@@ -120,6 +120,7 @@ struct VerificationCodeView: View {
                 CubicKeyframe(0, duration: 0.06)
             }
         }
+        .sensoryFeedback(.error, trigger: viewModel.shakeTrigger)
         .onTapGesture {
             guard !viewModel.isLocked else { return }
             isCodeFieldFocused = true

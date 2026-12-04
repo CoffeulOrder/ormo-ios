@@ -18,6 +18,8 @@ struct StoreSelectionView: View {
 
             if viewModel.isLoadFailed {
                 errorResultView
+            } else if !viewModel.isLoaded {
+                SkeletonLoadingView()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.spacing16) {

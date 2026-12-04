@@ -298,6 +298,7 @@ struct LoginView: View {
                     CubicKeyframe(0, duration: 0.06)
                 }
             }
+            .sensoryFeedback(.error, trigger: viewModel.emailShakeTrigger)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: viewModel.emailLocalPart) {
@@ -344,6 +345,7 @@ struct LoginView: View {
                     CubicKeyframe(0, duration: 0.06)
                 }
             }
+            .sensoryFeedback(.error, trigger: viewModel.passwordShakeTrigger)
 
             if let passwordErrorMessage = viewModel.passwordErrorMessage {
                 errorFooter(passwordErrorMessage)

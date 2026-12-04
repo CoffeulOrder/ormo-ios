@@ -132,6 +132,7 @@ struct NotificationPermissionSheet: View {
                             LinearKeyframe(0, duration: 0.12, timingCurve: Self.easeInOutCurve)
                         }
                     }
+                    .sensoryFeedback(.impact(weight: .light), trigger: appeared)
             )
             .keyframeAnimator(initialValue: BellTileMotion(), trigger: appeared) { content, motion in
                 content

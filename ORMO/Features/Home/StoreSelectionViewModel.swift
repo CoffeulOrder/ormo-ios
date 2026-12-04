@@ -5,6 +5,7 @@ final class StoreSelectionViewModel {
     var campusName: String = ""
     var stores: [Store] = []
     var isLoadFailed = false
+    private(set) var isLoaded = false
     var storeForChangeConfirmation: Store?
 
     private let cafeRepository: CafeRepository
@@ -23,6 +24,7 @@ final class StoreSelectionViewModel {
         } catch {
             isLoadFailed = true
         }
+        isLoaded = true
     }
 
     func storeTapped(_ store: Store) {
