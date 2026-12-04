@@ -120,8 +120,7 @@ struct RemoteMenuRepository: MenuRepository {
         let endpoint = Endpoint(
             method: .get,
             path: "/api/v1/stores/\(storeId)/menus",
-            queryItems: [URLQueryItem(name: "categoryId", value: String(categoryId))],
-            requiresAuth: false
+            queryItems: [URLQueryItem(name: "categoryId", value: String(categoryId))]
         )
         let items: [MenuListItemData] = try await APIClient.shared.send(endpoint, decodingDataAs: [MenuListItemData].self)
         return items.map {
