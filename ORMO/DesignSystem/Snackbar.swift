@@ -13,7 +13,7 @@ struct Snackbar: View {
     var body: some View {
         HStack(spacing: Spacing.spacing12) {
             icon
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodyMdSemibold)
                 .foregroundStyle(Colors.textOnFill)
         }

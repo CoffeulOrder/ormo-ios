@@ -13,7 +13,7 @@ struct BusinessHourDTO: Decodable {
 enum StoreScheduleFormatting {
     // 영업 중 멈춤(PAUSED)은 서버가 다시 여는 시각을 따로 주지 않아(수동 토글이라 종료 시점을
     // 알 수 없음), 특정 시각 대신 이 문구를 쓴다.
-    static let pausedResumeText = "곧"
+    static let pausedResumeText = String(localized: "곧")
 
     static func shortTime(_ rawTime: String) -> String {
         String(rawTime.prefix(5))
@@ -22,7 +22,7 @@ enum StoreScheduleFormatting {
     static func operatingHours(from businessHours: [BusinessHourDTO]) -> OperatingHours {
         func text(forDayOfWeek day: Int) -> String {
             guard let hour = businessHours.first(where: { $0.dayOfWeek == day }),
-                  !hour.closed, let openTime = hour.openTime, let closeTime = hour.closeTime else { return "쉬어요" }
+                  !hour.closed, let openTime = hour.openTime, let closeTime = hour.closeTime else { return String(localized: "쉬어요") }
             return "\(shortTime(openTime))~\(shortTime(closeTime))"
         }
         return OperatingHours(weekdays: text(forDayOfWeek: 1), saturday: text(forDayOfWeek: 6), sundayAndHoliday: text(forDayOfWeek: 7))
@@ -37,9 +37,9 @@ enum StoreScheduleFormatting {
             let candidateDay = ((todayDayOfWeek - 1 + offset) % 7) + 1
             guard let hour = businessHours.first(where: { $0.dayOfWeek == candidateDay }),
                   !hour.closed, let openTime = hour.openTime else { continue }
-            let dayText = offset == 1 ? "내일" : "\(offset)일 뒤"
+            let dayText = offset == 1 ? String(localized: "내일") : String(localized: "\(offset)일 뒤")
             return "\(dayText) \(shortTime(openTime))"
         }
-        return "영업 정보를 확인해 주세요"
+        return String(localized: "영업 정보를 확인해 주세요")
     }
 }

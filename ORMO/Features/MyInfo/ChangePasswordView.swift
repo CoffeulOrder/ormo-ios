@@ -198,7 +198,7 @@ struct ChangePasswordView: View {
                 .scaledToFit()
                 .frame(width: 20, height: 20)
 
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .typography(Typography.bodySmMedium)
                 .foregroundStyle(isSatisfied ? Colors.textBrand : Colors.textTertiary)
         }
@@ -260,7 +260,7 @@ struct ChangePasswordView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
 
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textDanger)
         }

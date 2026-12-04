@@ -26,6 +26,7 @@ enum HomeRoute: Hashable {
     case orderHistory
     case changePassword
     case notificationSettings
+    case languageSettings
     case termsAndPolicy
     case termsDocument(TermsDocument)
     case withdraw

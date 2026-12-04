@@ -156,7 +156,7 @@ struct OrderDetailView: View {
 
     private var statusHeader: some View {
         VStack(alignment: .leading, spacing: Spacing.spacing12) {
-            Text(statusTitle)
+            Text(LocalizedStringKey(statusTitle))
                 .typography(Typography.displayXsSemibold)
                 .foregroundStyle(Colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -202,7 +202,7 @@ struct OrderDetailView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 20, height: 20)
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +229,7 @@ struct OrderDetailView: View {
                 // 애니메이션 전환 중 다른 상태값으로 평가돼 범위를 벗어날 수 있다. 한 번만 읽어서 쓴다.
                 ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
                     VStack(spacing: 0) {
-                        Text(step.label)
+                        Text(LocalizedStringKey(step.label))
                             .typography(Typography.bodySmMedium)
                             .foregroundStyle(step.color)
                         if let time = step.time {
@@ -439,9 +439,9 @@ struct OrderDetailView: View {
 
     private func paymentRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).foregroundStyle(Colors.textTertiary)
+            Text(LocalizedStringKey(label)).foregroundStyle(Colors.textTertiary)
             Spacer()
-            Text(value).foregroundStyle(Colors.textPrimary)
+            Text(LocalizedStringKey(value)).foregroundStyle(Colors.textPrimary)
         }
         .typography(Typography.bodyMdRegular)
     }
@@ -497,7 +497,7 @@ struct OrderDetailView: View {
 
     private func actionButton(_ title: String, textColor: Color, background: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .typography(Typography.bodyLgSemibold)
                 .foregroundStyle(textColor)
                 .frame(maxWidth: .infinity)

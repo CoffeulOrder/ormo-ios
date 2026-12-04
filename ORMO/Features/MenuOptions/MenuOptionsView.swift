@@ -318,7 +318,7 @@ struct MenuOptionsView: View {
     }
 
     private var snackbar: some View {
-        Text(viewModel.snackbarMessage)
+        Text(LocalizedStringKey(viewModel.snackbarMessage))
             .typography(Typography.bodyMdSemibold)
             .foregroundStyle(Colors.textOnFill)
             .padding(.horizontal, Spacing.spacing20)

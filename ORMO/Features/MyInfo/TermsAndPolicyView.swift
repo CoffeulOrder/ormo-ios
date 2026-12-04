@@ -44,7 +44,7 @@ struct TermsAndPolicyView: View {
     private func listItem(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.spacing12) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyMdMedium)
                     .foregroundStyle(Colors.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)

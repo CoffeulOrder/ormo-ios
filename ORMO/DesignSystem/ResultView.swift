@@ -21,11 +21,11 @@ struct ResultView: View {
 
             VStack(spacing: Spacing.spacing16) {
                 VStack(spacing: Spacing.spacing4) {
-                    Text(title)
+                    Text(LocalizedStringKey(title))
                         .typography(Typography.bodyLgSemibold)
                         .foregroundStyle(Colors.textStrong)
                     if let message {
-                        Text(message)
+                        Text(LocalizedStringKey(message))
                             .typography(Typography.bodyMdRegular)
                             .foregroundStyle(Colors.textSecondary)
                     }
@@ -34,7 +34,7 @@ struct ResultView: View {
 
                 if let buttonTitle, let action {
                     Button(action: action) {
-                        Text(buttonTitle)
+                        Text(LocalizedStringKey(buttonTitle))
                             .typography(Typography.bodyMdSemibold)
                             .foregroundStyle(Colors.textOnFill)
                             .padding(.horizontal, Spacing.spacing16)

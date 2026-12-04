@@ -217,15 +217,15 @@ struct ReceiptContent: View {
         nameFont: TypographyStyle? = nil
     ) -> some View {
         HStack(spacing: Spacing.spacing8) {
-            Text(name)
+            Text(LocalizedStringKey(name))
                 .typography(nameFont ?? font)
                 .foregroundStyle(color)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(price)
+            Text(LocalizedStringKey(price))
                 .frame(width: 64, alignment: .trailing)
-            Text(quantity)
+            Text(LocalizedStringKey(quantity))
                 .frame(width: 36, alignment: .center)
-            Text(amount)
+            Text(LocalizedStringKey(amount))
                 .frame(width: 64, alignment: .trailing)
         }
         .typography(font)
@@ -249,7 +249,7 @@ struct ReceiptContent: View {
 
     private func totalRow(_ label: String, _ amount: String, font: TypographyStyle = Typography.bodySmRegular, color: Color = Colors.textSecondary) -> some View {
         HStack(spacing: Spacing.spacing16) {
-            Text(label)
+            Text(LocalizedStringKey(label))
             Text(amount)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -259,7 +259,7 @@ struct ReceiptContent: View {
 
     private func receiptRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.spacing16) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textTertiary)
                 .fixedSize()

@@ -30,18 +30,18 @@ enum OrderPushNotifier {
 
         switch order.status {
         case .waitingPickup:
-            content.title = "음료가 준비됐어요"
+            content.title = String(localized: "음료가 준비됐어요")
             if let deadline = order.resolvedPickupDeadline {
-                content.body = "\(timeFormatter.string(from: deadline))까지 \(order.storeName)에서 수령하세요. 그 이후에는 폐기될 수 있어요"
+                content.body = String(localized: "\(timeFormatter.string(from: deadline))까지 \(order.storeName)에서 수령하세요. 그 이후에는 폐기될 수 있어요")
             } else {
-                content.body = "\(order.storeName)에서 주문을 수령해주세요"
+                content.body = String(localized: "\(order.storeName)에서 주문을 수령해주세요")
             }
         case .cancelled:
-            content.title = "매장에서 주문을 취소했어요"
-            content.body = "음료를 준비하는 데 문제가 생겼어요. 결제한 \(order.subtotalPrice.formatted())원은 환불해 드려요."
+            content.title = String(localized: "매장에서 주문을 취소했어요")
+            content.body = String(localized: "음료를 준비하는 데 문제가 생겼어요. 결제한 \(order.subtotalPrice.formatted())원은 환불해 드려요.")
         case .refunded:
-            content.title = "\(order.subtotalPrice.formatted())원을 환불했어요"
-            content.body = "카드사에 따라 환불까지 3~5일 걸릴 수 있어요."
+            content.title = String(localized: "\(order.subtotalPrice.formatted())원을 환불했어요")
+            content.body = String(localized: "카드사에 따라 환불까지 3~5일 걸릴 수 있어요.")
         case .confirming, .accepted, .making, .pickedUp, .userCancelled, .unclaimed,
              .automaticallyCancelled, .partiallyRefunded, .pendingPayment, .expired, .unknown:
             return nil

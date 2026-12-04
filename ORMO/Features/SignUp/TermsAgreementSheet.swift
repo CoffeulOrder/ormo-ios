@@ -63,7 +63,7 @@ struct TermsAgreementSheet: View {
                 HStack(spacing: Spacing.spacing8) {
                     Checkbox(isSelected: item.isAgreed)
 
-                    Text(item.title)
+                    Text("[필수] \(item.document.title)")
                         .typography(Typography.bodyMdRegular)
                         .foregroundStyle(Colors.textPrimary)
                 }

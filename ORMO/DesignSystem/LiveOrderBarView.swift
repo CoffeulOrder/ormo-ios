@@ -26,7 +26,7 @@ struct LiveOrderBarView: View {
             VStack(alignment: .leading, spacing: Spacing.spacing2) {
                 titleText
                     .typography(Typography.bodyLgSemibold)
-                Text(subtitleText)
+                subtitleText
                     .typography(Typography.bodySmRegular)
                     .foregroundStyle(Colors.textSecondary)
             }
@@ -44,7 +44,8 @@ struct LiveOrderBarView: View {
 
     private var titleText: Text {
         Text("\(order.pickupNumber)번").foregroundStyle(Colors.textBrand)
-            + Text(" \(titleSuffix)").foregroundStyle(Colors.textPrimary)
+            + Text(" ")
+            + Text(LocalizedStringKey(titleSuffix)).foregroundStyle(Colors.textPrimary)
     }
 
     private var titleSuffix: String {
@@ -55,12 +56,12 @@ struct LiveOrderBarView: View {
         }
     }
 
-    private var subtitleText: String {
+    private var subtitleText: Text {
         switch order.stage {
         case .confirming, .making:
-            "\(order.storeName) · 내 앞에 \(order.queueCount)건"
+            Text("\(order.storeName) · 내 앞에 \(order.queueCount)건")
         case .readyForPickup:
-            order.pickupDeadlineText
+            Text(order.pickupDeadlineText)
         }
     }
 
@@ -100,7 +101,7 @@ struct LiveOrderBarView: View {
 
     private func stepLabel(_ title: String, stepIndex: Int) -> some View {
         let isActive = stepIndex == order.stage.rawValue
-        return Text(title)
+        return Text(LocalizedStringKey(title))
             .typography(isActive ? Typography.bodySmSemibold : Typography.bodySmMedium)
             .foregroundStyle(isActive ? Colors.textBrand : Colors.textTertiary)
             .frame(maxWidth: .infinity)

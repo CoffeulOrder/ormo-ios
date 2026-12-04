@@ -90,7 +90,7 @@ struct StoreInfoView: View {
                 .foregroundStyle(Colors.textStrong)
 
             if store.status != .closed {
-                Text(statusBadgeText)
+                statusBadgeText
                     .typography(Typography.bodyXsMedium)
                     .foregroundStyle(store.status == .open ? Colors.textBrand : Colors.textWarning)
                     .padding(.horizontal, Spacing.spacing8)
@@ -103,17 +103,17 @@ struct StoreInfoView: View {
         .padding(.vertical, Spacing.spacing8)
     }
 
-    private var statusBadgeText: String {
+    private var statusBadgeText: Text {
         switch store.status {
-        case .open: "영업 중"
-        case .paused(let resumesAtText): "잠시 쉬어요 · \(resumesAtText) 재개"
-        case .closed: ""
+        case .open: Text("영업 중")
+        case .paused(let resumesAtText): Text("잠시 쉬어요 · \(resumesAtText) 재개")
+        case .closed: Text("")
         }
     }
 
     private func section(title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: Spacing.spacing8) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .typography(Typography.bodyLgSemibold)
                 .foregroundStyle(Colors.textPrimary)
             content()
@@ -125,7 +125,7 @@ struct StoreInfoView: View {
 
     private func infoRow(label: String, value: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.spacing16) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .typography(Typography.bodyMdRegular)
                 .foregroundStyle(Colors.textSecondary)
                 .fixedSize()
@@ -139,7 +139,7 @@ struct StoreInfoView: View {
 
     private func sellerInfoRow(label: String, value: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.spacing16) {
-            Text(label)
+            Text(LocalizedStringKey(label))
                 .typography(Typography.bodyMdRegular)
                 .foregroundStyle(Colors.textSecondary)
                 .frame(width: 144, alignment: .leading)

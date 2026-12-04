@@ -15,6 +15,7 @@ struct MyInfoView: View {
                     listItem("주문 내역", action: orderHistoryTapped)
                     listItem("비밀번호 바꾸기", action: changePasswordTapped)
                     listItem("권한 설정", verticalPadding: Spacing.spacing16, action: notificationSettingsTapped)
+                    listItem("언어 설정", verticalPadding: Spacing.spacing16, action: languageSettingsTapped)
                     listItem("약관 및 정책", action: termsTapped)
                     listItem("로그아웃", action: logoutTapped)
                     listItem("탈퇴하기", textColor: Colors.textQuaternary, action: withdrawTapped)
@@ -112,7 +113,7 @@ struct MyInfoView: View {
     ) -> some View {
         Button(action: action) {
             HStack(spacing: Spacing.spacing12) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyMdMedium)
                     .foregroundStyle(textColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,7 +161,7 @@ struct MyInfoView: View {
     }
 
     private func businessInfoRow(_ text: String) -> some View {
-        Text(text)
+        Text(LocalizedStringKey(text))
             .typography(Typography.bodyXsMedium)
             .foregroundStyle(Colors.textQuaternary.opacity(0.6))
     }
@@ -175,6 +176,10 @@ struct MyInfoView: View {
 
     private func notificationSettingsTapped() {
         router.path.append(HomeRoute.notificationSettings)
+    }
+
+    private func languageSettingsTapped() {
+        router.path.append(HomeRoute.languageSettings)
     }
 
     private func termsTapped() {

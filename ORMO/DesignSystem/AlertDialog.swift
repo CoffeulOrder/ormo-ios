@@ -26,12 +26,12 @@ struct AlertDialog: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.spacing24) {
             VStack(alignment: .leading, spacing: Spacing.spacing8) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .typography(Typography.bodyXlBold)
                     .foregroundStyle(Colors.textStrong)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(message)
+                Text(LocalizedStringKey(message))
                     .typography(Typography.bodyMdRegular)
                     .foregroundStyle(Colors.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,7 +40,7 @@ struct AlertDialog: View {
             if let secondaryTitle {
                 HStack(spacing: Spacing.spacing8) {
                     Button(action: secondaryAction) {
-                        Text(secondaryTitle)
+                        Text(LocalizedStringKey(secondaryTitle))
                             .typography(Typography.bodyMdSemibold)
                             .foregroundStyle(Colors.textPrimary)
                             .frame(maxWidth: .infinity)
@@ -51,7 +51,7 @@ struct AlertDialog: View {
                     .buttonStyle(.plain)
 
                     Button(action: primaryAction) {
-                        Text(primaryTitle)
+                        Text(LocalizedStringKey(primaryTitle))
                             .typography(Typography.bodyMdSemibold)
                             .foregroundStyle(Colors.textOnFill)
                             .frame(maxWidth: .infinity)
@@ -63,7 +63,7 @@ struct AlertDialog: View {
                 }
             } else {
                 Button(action: primaryAction) {
-                    Text(primaryTitle)
+                    Text(LocalizedStringKey(primaryTitle))
                         .typography(Typography.bodyMdSemibold)
                         .foregroundStyle(Colors.textOnFill)
                         .frame(maxWidth: .infinity)

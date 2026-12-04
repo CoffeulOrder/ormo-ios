@@ -207,7 +207,7 @@ struct LoginView: View {
                 .scaledToFit()
                 .frame(width: 24, height: 24)
 
-            Text(viewModel.snackbarMessage)
+            Text(LocalizedStringKey(viewModel.snackbarMessage))
                 .typography(Typography.bodyMdSemibold)
                 .foregroundStyle(Colors.textOnFill)
         }
@@ -391,7 +391,7 @@ struct LoginView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
 
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textDanger)
         }
@@ -408,7 +408,7 @@ struct LoginView: View {
 
             VStack(spacing: 0) {
                 Button(action: viewModel.loginTapped) {
-                    Text(viewModel.isLockedOut ? viewModel.lockoutCountdownText : "로그인")
+                    Text(LocalizedStringKey(viewModel.isLockedOut ? viewModel.lockoutCountdownText : "로그인"))
                         .typography(Typography.bodyLgSemibold)
                         .foregroundStyle(viewModel.isLockedOut || viewModel.isSubmitting ? Colors.textQuaternary : Colors.textOnFill)
                         .frame(maxWidth: .infinity)

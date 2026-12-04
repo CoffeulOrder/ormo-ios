@@ -24,11 +24,11 @@ struct LiveOrderHeaderView: View {
                 }
                 .frame(width: 32, height: 32)
 
-                Text(stageText)
+                Text(LocalizedStringKey(stageText))
                     .typography(Typography.bodyLgSemibold)
                     .foregroundStyle(Colors.textPrimary)
 
-                Text(metaText)
+                metaText
                     .typography(Typography.bodyMdRegular)
                     .foregroundStyle(Colors.textTertiary)
             }
@@ -44,11 +44,11 @@ struct LiveOrderHeaderView: View {
         }
     }
 
-    private var metaText: String {
-        guard additionalCount == 0 else { return "· 외 \(additionalCount)건" }
+    private var metaText: Text {
+        guard additionalCount == 0 else { return Text("· 외 \(additionalCount)건") }
         return switch order.stage {
-        case .confirming, .making: "· 내 앞 \(order.queueCount)건"
-        case .readyForPickup: "· 받아 가세요"
+        case .confirming, .making: Text("· 내 앞 \(order.queueCount)건")
+        case .readyForPickup: Text("· 받아 가세요")
         }
     }
 }

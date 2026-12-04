@@ -121,7 +121,7 @@ struct WithdrawView: View {
                 .scaledToFit()
                 .frame(width: 16, height: 16)
 
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textDanger)
         }
@@ -144,7 +144,7 @@ struct WithdrawView: View {
                 .frame(width: 4, height: 4)
                 .padding(.top, 8)
 
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textTertiary)
         }
