@@ -587,10 +587,7 @@ struct OrderDetailView: View {
     }
 
     private func viewReceiptTapped() {
-        let order = viewModel.order
-        router.path.append(
-            HomeRoute.receipt(pickupNumber: order.pickupNumber, storeName: order.storeName, totalPrice: order.subtotalPrice, paidAt: order.paidAt)
-        )
+        router.path.append(HomeRoute.receipt(orderId: viewModel.order.orderId))
     }
 }
 
