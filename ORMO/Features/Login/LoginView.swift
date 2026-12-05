@@ -42,7 +42,7 @@ struct LoginView: View {
                     case .profile:
                         SignUpProfileView()
                     case .termsFullText(let document):
-                        TermsFullTextView(document: document)
+                        WebPageView(title: document.title, url: document.webURL)
                     case .completion:
                         SignUpCompletionView(name: signUpRouter.userName, onFinished: onAuthenticated)
                     }

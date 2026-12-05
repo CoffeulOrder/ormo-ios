@@ -28,7 +28,7 @@ enum HomeRoute: Hashable {
     case notificationSettings
     case languageSettings
     case termsAndPolicy
-    case termsDocument(TermsDocument)
+    case webPage(title: String, url: URL)
     case withdraw
 }
 
