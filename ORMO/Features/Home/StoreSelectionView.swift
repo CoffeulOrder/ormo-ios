@@ -141,7 +141,7 @@ struct StoreSelectionView: View {
     private func statusText(for status: StoreOperatingStatus) -> Text {
         switch status {
         case .open: Text("영업 중")
-        case .paused(let resumesAtText): Text("잠시 쉬어요 · \(resumesAtText) 재개")
+        case .paused: Text("준비 중")
         case .closed: Text("영업 종료")
         }
     }
