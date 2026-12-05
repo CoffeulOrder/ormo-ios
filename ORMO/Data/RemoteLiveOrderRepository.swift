@@ -38,8 +38,14 @@ struct RemoteLiveOrderRepository: LiveOrderRepository {
         AsyncStream { continuation in
             let task = Task {
                 var lastSignature = ""
+                var previousStages: [Int: OrderStage] = [:]
                 while !Task.isCancelled {
                     let liveOrders = (try? await Self.currentLiveOrders(storeName: storeName)) ?? []
+                    // 이 폴링은 홈 화면이 떠 있는 한 어느 화면을 보고 있든(주문 상세를 안 열어도)
+                    // 계속 돌아간다 — MockOrderProgressionScheduler와 같은 역할을, 실서버 주문에
+                    // 대해서도 여기서 맡아 Live Activity 갱신·대체 알림이 화면 생명주기와 무관하게
+                    // 계속 동작하게 한다.
+                    await Self.syncOrderNotifications(current: liveOrders, previousStages: &previousStages)
                     let signature = liveOrders
                         .map { "\($0.orderId)-\($0.stage)-\($0.queueCount)-\($0.pickupDeadlineText)" }
                         .joined(separator: "|")
@@ -55,6 +61,34 @@ struct RemoteLiveOrderRepository: LiveOrderRepository {
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    // 직전 틱과 비교해 상태가 바뀐 주문만 골라, 바뀐 주문에 한해서만 전체 Order를 추가로 불러와
+    // Live Activity를 갱신하고(픽업 대기로 바뀌면) 대체 알림을 보낸다. 직전 틱엔 있었는데 이번
+    // 틱엔 없는 주문(픽업 완료·취소·환불 등 종료 상태)은 Live Activity를 끝낸다.
+    private static func syncOrderNotifications(current: [LiveOrder], previousStages: inout [Int: OrderStage]) async {
+        let orderRepository = RemoteOrderRepository()
+        let currentIds = Set(current.map(\.orderId))
+
+        for liveOrder in current {
+            let previousStage = previousStages[liveOrder.orderId]
+            previousStages[liveOrder.orderId] = liveOrder.stage
+            guard previousStage != liveOrder.stage else { continue }
+            guard let order = try? await orderRepository.fetchOrder(orderId: liveOrder.orderId) else { continue }
+
+            if liveOrder.stage == .readyForPickup, previousStage != .readyForPickup {
+                await OrderPushNotifier.scheduleIfNeeded(for: order)
+            }
+            await OrderLiveActivityController.update(for: order, queueCount: liveOrder.queueCount)
+        }
+
+        let endedIds = Set(previousStages.keys).subtracting(currentIds)
+        for orderId in endedIds {
+            previousStages[orderId] = nil
+            guard let order = try? await orderRepository.fetchOrder(orderId: orderId) else { continue }
+            await OrderPushNotifier.scheduleIfNeeded(for: order)
+            await OrderLiveActivityController.end(for: order)
         }
     }
 
