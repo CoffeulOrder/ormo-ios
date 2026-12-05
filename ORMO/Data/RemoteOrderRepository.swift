@@ -25,23 +25,29 @@ struct RemoteOrderRepository: OrderRepository {
         let withdrawalLimitAgreed: Bool
     }
 
-    private struct PortOneCheckoutData: Decodable {
+    // 테스트(@testable import ORMO)에서 mapToCreatedOrder를 직접 검증하려고 private이 아니다.
+    struct PortOneCheckoutData: Decodable {
         let storeId: String
         let channelKey: String
         let paymentId: String
         let currency: String
     }
 
-    private struct PaymentData: Decodable {
+    struct PaymentData: Decodable {
         let orderName: String
         let amount: Int
-        let portOne: PortOneCheckoutData
+        // 앱스토어 심사용 테스트 주문(pgProvider == "APP_REVIEW")은 실제 PG 결제가 없어 null이거나
+        // 이 필드 자체가 없다.
+        let portOne: PortOneCheckoutData?
+        let pgProvider: String?
     }
 
     // POST /orders와 POST /orders/{orderId}/payment-attempts(재시도) 둘 다 이 모양으로 응답한다.
-    private struct CreateOrderResponseData: Decodable {
+    struct CreateOrderResponseData: Decodable {
         let orderId: Int
         let payment: PaymentData
+        // true면 서버가 이미 심사용 테스트 주문으로 접수(REQUESTED)까지 끝낸 상태다.
+        let appReview: Bool?
     }
 
     private struct OrderItemData: Decodable {
@@ -136,24 +142,52 @@ struct RemoteOrderRepository: OrderRepository {
         let data: CreateOrderResponseData = try await APIClient.shared.send(endpoint, decodingDataAs: CreateOrderResponseData.self)
         IdempotencyKeyProvider.shared.discard()
         OrderPaymentMethodMemory.shared.set(paymentMethod, for: data.orderId)
-        return Self.mapToCreatedOrder(data)
+        return try Self.mapToCreatedOrder(data)
     }
 
     func retryPaymentAttempt(orderId: Int) async throws -> CreatedOrder {
         let endpoint = Endpoint(method: .post, path: "/api/v1/orders/\(orderId)/payment-attempts")
         let data: CreateOrderResponseData = try await APIClient.shared.send(endpoint, decodingDataAs: CreateOrderResponseData.self)
-        return Self.mapToCreatedOrder(data)
+        return try Self.mapToCreatedOrder(data)
     }
 
-    private static func mapToCreatedOrder(_ data: CreateOrderResponseData) -> CreatedOrder {
-        CreatedOrder(
+    // appReview == true && pgProvider == "APP_REVIEW" 조합만 심사용 테스트 주문으로 인정한다.
+    // portOne이 그냥 없다는 이유만으로는 일반 주문을 성공 처리하지 않는다 — 그 경우는 서버 응답이
+    // 계약과 다른 것이므로 디코딩 에러로 실패시킨다.
+    static func mapToCreatedOrder(_ data: CreateOrderResponseData) throws -> CreatedOrder {
+        let isAppReviewOrder = data.appReview == true && data.payment.pgProvider == "APP_REVIEW"
+
+        if isAppReviewOrder {
+            return CreatedOrder(
+                orderId: data.orderId,
+                portOneStoreId: "",
+                channelKey: "",
+                paymentId: "APP_REVIEW",
+                currency: "KRW",
+                orderName: data.payment.orderName,
+                amount: data.payment.amount,
+                isAppReviewOrder: true
+            )
+        }
+
+        guard let portOne = data.payment.portOne else {
+            throw APIError.decoding(
+                DecodingError.valueNotFound(
+                    PortOneCheckoutData.self,
+                    DecodingError.Context(codingPath: [], debugDescription: "일반 주문 응답에 포트원 결제 정보가 없어요")
+                )
+            )
+        }
+
+        return CreatedOrder(
             orderId: data.orderId,
-            portOneStoreId: data.payment.portOne.storeId,
-            channelKey: data.payment.portOne.channelKey,
-            paymentId: data.payment.portOne.paymentId,
-            currency: data.payment.portOne.currency,
+            portOneStoreId: portOne.storeId,
+            channelKey: portOne.channelKey,
+            paymentId: portOne.paymentId,
+            currency: portOne.currency,
             orderName: data.payment.orderName,
-            amount: data.payment.amount
+            amount: data.payment.amount,
+            isAppReviewOrder: false
         )
     }
 

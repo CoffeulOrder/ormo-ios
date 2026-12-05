@@ -115,7 +115,11 @@ struct PaymentFailureView: View {
             guard let fresh = try? await orderRepository.retryPaymentAttempt(orderId: orderId) else {
                 return
             }
-            if AppConfig.useMock {
+            if fresh.isAppReviewOrder {
+                router.path.append(
+                    HomeRoute.paymentProcessing(attemptId: UUID(), orderId: fresh.orderId, paymentId: fresh.paymentId, paymentMethod: paymentMethod, totalPrice: totalPrice, storeName: storeName, isAppReviewOrder: true)
+                )
+            } else if AppConfig.useMock {
                 router.path.append(
                     HomeRoute.paymentProcessing(attemptId: UUID(), orderId: fresh.orderId, paymentId: fresh.paymentId, paymentMethod: paymentMethod, totalPrice: totalPrice, storeName: storeName)
                 )

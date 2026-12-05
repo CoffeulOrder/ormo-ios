@@ -132,6 +132,9 @@ struct CreatedOrder: Hashable {
     let currency: String
     let orderName: String
     let amount: Int
+    // 서버가 앱스토어 심사용 테스트 주문(결제 PG APP_REVIEW)으로 이미 접수 처리한 경우 true.
+    // 이때는 PortOne SDK나 실 PG 외부 앱을 열지 않고 바로 주문 접수 화면으로 보낸다.
+    var isAppReviewOrder: Bool = false
 }
 
 protocol OrderRepository {

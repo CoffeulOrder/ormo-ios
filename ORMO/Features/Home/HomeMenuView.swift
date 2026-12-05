@@ -152,14 +152,14 @@ struct HomeMenuView: View {
                         )
                     case .paymentCheckout(_, let checkout, let method, let total, let storeName):
                         PaymentCheckoutView(checkout: checkout, paymentMethod: method, totalPrice: total, storeName: storeName)
-                    case .paymentProcessing(_, let orderId, let paymentId, let method, let total, let storeName):
-                        PaymentProcessingView(orderId: orderId, paymentId: paymentId, paymentMethod: method, totalPrice: total, storeName: storeName, cart: cart)
+                    case .paymentProcessing(_, let orderId, let paymentId, let method, let total, let storeName, let isAppReviewOrder):
+                        PaymentProcessingView(orderId: orderId, paymentId: paymentId, paymentMethod: method, totalPrice: total, storeName: storeName, cart: cart, isAppReviewOrder: isAppReviewOrder)
                     case .paymentFailure(_, let orderId, let method, let total, let storeName, let screensToClear):
                         PaymentFailureView(cart: cart, orderId: orderId, paymentMethod: method, totalPrice: total, storeName: storeName, screensToClear: screensToClear)
                     case .paymentExpired:
                         PaymentExpiredView()
-                    case .orderComplete(let orderId, let pickupNumber, let storeName, let queueCount):
-                        OrderCompleteView(orderId: orderId, pickupNumber: pickupNumber, storeName: storeName, queueCount: queueCount)
+                    case .orderComplete(let orderId, let pickupNumber, let storeName, let queueCount, let isAppReviewOrder):
+                        OrderCompleteView(orderId: orderId, pickupNumber: pickupNumber, storeName: storeName, queueCount: queueCount, isAppReviewOrder: isAppReviewOrder)
                     case .orderDetail(let orderId):
                         OrderDetailView(orderId: orderId, cart: cart)
                     case .orderDetailHistory(let order):

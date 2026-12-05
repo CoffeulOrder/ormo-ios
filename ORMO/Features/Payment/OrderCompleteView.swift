@@ -8,6 +8,12 @@ struct OrderCompleteView: View {
     let pickupNumber: Int
     let storeName: String
     let queueCount: Int
+    // 앱 심사용 테스트 주문이면 청구가 없었다는 안내 행을 보여준다.
+    var isAppReviewOrder: Bool = false
+
+    static func paymentNotice(isAppReviewOrder: Bool) -> String? {
+        isAppReviewOrder ? "테스트 결제 · 실제 청구 없음" : nil
+    }
 
     @State private var appeared = false
     @State private var showNotificationSheet = false
@@ -139,6 +145,9 @@ struct OrderCompleteView: View {
             infoRow("매장", storeName)
             infoRow("내 앞 대기", "\(queueCount)건")
             infoRow("현재 상태", "매장에서 확인하고 있어요")
+            if let notice = Self.paymentNotice(isAppReviewOrder: isAppReviewOrder) {
+                infoRow("결제", notice)
+            }
         }
         .padding(Spacing.spacing20)
         .frame(maxWidth: .infinity, alignment: .leading)

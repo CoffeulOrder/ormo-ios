@@ -98,9 +98,23 @@ struct CartView: View {
         .onChange(of: viewModel.didStartPayment) {
             guard viewModel.didStartPayment, let createdOrder = viewModel.createdOrder else { return }
             viewModel.didStartPayment = false
-            // Mock은 진짜 PortOne 결제창이 필요 없어 바로 결제 확인 화면으로 간다. 실서버는
-            // 먼저 결제창(PaymentCheckoutView)을 띄워 실제 결제를 끝내야 한다.
-            if AppConfig.useMock {
+            // 서버가 이미 심사용 테스트 주문(APP_REVIEW)으로 접수를 끝낸 경우. PortOne SDK나
+            // 실 PG 외부 앱을 열지 않고 바로 결제 확인 화면으로 보낸다(실제 결제 승인 요청도 안 함).
+            if createdOrder.isAppReviewOrder {
+                router.path.append(
+                    HomeRoute.paymentProcessing(
+                        attemptId: UUID(),
+                        orderId: createdOrder.orderId,
+                        paymentId: createdOrder.paymentId,
+                        paymentMethod: viewModel.paymentMethod,
+                        totalPrice: viewModel.checkoutTotalPrice,
+                        storeName: viewModel.store?.name ?? "",
+                        isAppReviewOrder: true
+                    )
+                )
+            } else if AppConfig.useMock {
+                // Mock은 진짜 PortOne 결제창이 필요 없어 바로 결제 확인 화면으로 간다. 실서버는
+                // 먼저 결제창(PaymentCheckoutView)을 띄워 실제 결제를 끝내야 한다.
                 router.path.append(
                     HomeRoute.paymentProcessing(
                         attemptId: UUID(),
