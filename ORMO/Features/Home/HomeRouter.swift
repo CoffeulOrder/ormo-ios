@@ -12,13 +12,15 @@ enum HomeRoute: Hashable {
     // 실제 PortOne 결제창(PaymentWebView)을 띄우는 화면. Mock 모드에서는 이 단계를 건너뛰고
     // 바로 paymentProcessing으로 간다.
     case paymentCheckout(attemptId: UUID, checkout: CreatedOrder, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String)
-    case paymentProcessing(attemptId: UUID, orderId: Int, paymentId: String, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String)
+    // isAppReviewOrder: true면 서버가 이미 심사용 테스트 주문으로 접수를 끝낸 상태라, 이 화면이
+    // 실제 결제 승인 요청을 보내지 않고 바로 주문 조회만 해서 접수 화면으로 넘어간다.
+    case paymentProcessing(attemptId: UUID, orderId: Int, paymentId: String, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String, isAppReviewOrder: Bool = false)
     // screensToClear: 재시도 시 이 화면까지 포함해 몇 단계를 지워야 장바구니로 돌아가는지.
     // 결제창에서 바로 실패하면 2(checkout+failure), 서버 승인에서 실패하면 3(checkout+processing+failure),
     // Mock 모드는 결제창 단계가 없어 2(processing+failure)다.
     case paymentFailure(attemptId: UUID, orderId: Int, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String, screensToClear: Int)
     case paymentExpired
-    case orderComplete(orderId: Int, pickupNumber: Int, storeName: String, queueCount: Int)
+    case orderComplete(orderId: Int, pickupNumber: Int, storeName: String, queueCount: Int, isAppReviewOrder: Bool = false)
     case orderDetail(orderId: Int)
     case orderDetailHistory(Order)
     case receipt(orderId: Int)

@@ -4,14 +4,15 @@ struct PaymentProcessingView: View {
     @Environment(HomeRouter.self) private var router
     @State private var viewModel: PaymentProcessingViewModel
 
-    init(orderId: Int, paymentId: String, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String, cart: CartStore) {
+    init(orderId: Int, paymentId: String, paymentMethod: PaymentMethod, totalPrice: Int, storeName: String, cart: CartStore, isAppReviewOrder: Bool = false) {
         _viewModel = State(initialValue: PaymentProcessingViewModel(
             orderId: orderId,
             paymentId: paymentId,
             paymentMethod: paymentMethod,
             totalPrice: totalPrice,
             storeName: storeName,
-            cart: cart
+            cart: cart,
+            isAppReviewOrder: isAppReviewOrder
         ))
     }
 
@@ -66,7 +67,7 @@ struct PaymentProcessingView: View {
             case .success:
                 if let pickupNumber = viewModel.completedOrderPickupNumber {
                     router.path.append(
-                        HomeRoute.orderComplete(orderId: viewModel.orderId, pickupNumber: pickupNumber, storeName: viewModel.storeName, queueCount: 3)
+                        HomeRoute.orderComplete(orderId: viewModel.orderId, pickupNumber: pickupNumber, storeName: viewModel.storeName, queueCount: 3, isAppReviewOrder: viewModel.isAppReviewOrder)
                     )
                 }
             case .failure:

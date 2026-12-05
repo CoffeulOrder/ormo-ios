@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "결제": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payment"
+          }
+        }
+      }
+    },
+    "테스트 결제 · 실제 청구 없음": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test payment · You are not charged"
+          }
+        }
+      }
+    },
     "": {},
     " ": {},
     "· 내 앞 %lld건": {

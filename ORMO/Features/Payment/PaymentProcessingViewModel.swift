@@ -11,6 +11,9 @@ final class PaymentProcessingViewModel {
     private(set) var completedOrderPickupNumber: Int?
 
     let paymentId: String
+    // true면 서버가 이미 심사용 테스트 주문(APP_REVIEW)으로 접수를 끝낸 상태라, 실제 결제
+    // 승인 요청(PG 호출)을 보내지 않고 주문을 조회만 해서 성공으로 처리한다.
+    let isAppReviewOrder: Bool
     private let cart: CartStore
     private let orderRepository: OrderRepository
     private let paymentRepository: PaymentRepository
@@ -22,6 +25,7 @@ final class PaymentProcessingViewModel {
         totalPrice: Int,
         storeName: String,
         cart: CartStore,
+        isAppReviewOrder: Bool = false,
         orderRepository: OrderRepository = AppContainer.shared.orderRepository,
         paymentRepository: PaymentRepository = AppContainer.shared.paymentRepository
     ) {
@@ -31,11 +35,20 @@ final class PaymentProcessingViewModel {
         self.totalPrice = totalPrice
         self.storeName = storeName
         self.cart = cart
+        self.isAppReviewOrder = isAppReviewOrder
         self.orderRepository = orderRepository
         self.paymentRepository = paymentRepository
     }
 
     func submit() async {
+        guard !isAppReviewOrder else {
+            let order = try? await orderRepository.fetchOrder(orderId: orderId)
+            cart.clearAfterSuccessfulPayment()
+            completedOrderPickupNumber = order?.pickupNumber ?? 0
+            outcome = .success
+            return
+        }
+
         let previousFailureCount = cart.paymentFailureCount
         let result = (try? await paymentRepository.confirmPayment(
             orderId: orderId,

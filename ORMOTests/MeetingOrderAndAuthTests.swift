@@ -60,6 +60,79 @@ struct MeetingOrderAndAuthTests {
         #expect(result == .unavailable)
     }
 
+    @Test func appReviewOrderSkipsPortOneAndIsRecognizedStrictly() throws {
+        let data = RemoteOrderRepository.CreateOrderResponseData(
+            orderId: 42,
+            payment: RemoteOrderRepository.PaymentData(orderName: "심사용 테스트 주문", amount: 4500, portOne: nil, pgProvider: "APP_REVIEW"),
+            appReview: true
+        )
+
+        let created = try RemoteOrderRepository.mapToCreatedOrder(data)
+
+        #expect(created.isAppReviewOrder)
+        #expect(created.orderId == 42)
+        #expect(created.amount == 4500)
+    }
+
+    @Test func normalOrderWithPortOneIsNotTreatedAsAppReview() throws {
+        let data = RemoteOrderRepository.CreateOrderResponseData(
+            orderId: 1,
+            payment: RemoteOrderRepository.PaymentData(
+                orderName: "일반 주문",
+                amount: 9000,
+                portOne: RemoteOrderRepository.PortOneCheckoutData(storeId: "store-1", channelKey: "channel-1", paymentId: "payment-1", currency: "KRW"),
+                pgProvider: "TOSSPAYMENTS"
+            ),
+            appReview: nil
+        )
+
+        let created = try RemoteOrderRepository.mapToCreatedOrder(data)
+
+        #expect(!created.isAppReviewOrder)
+        #expect(created.portOneStoreId == "store-1")
+        #expect(created.paymentId == "payment-1")
+    }
+
+    @Test func normalOrderMissingPortOneFailsInsteadOfSucceedingSilently() {
+        let data = RemoteOrderRepository.CreateOrderResponseData(
+            orderId: 2,
+            payment: RemoteOrderRepository.PaymentData(orderName: "일반 주문", amount: 9000, portOne: nil, pgProvider: nil),
+            appReview: nil
+        )
+
+        #expect(throws: (any Error).self) {
+            try RemoteOrderRepository.mapToCreatedOrder(data)
+        }
+    }
+
+    @Test func appReviewOrderSubmissionSkipsPaymentConfirmAndFetchesOrder() async {
+        let order = Order.mock(orderId: 77, pickupNumber: 15, storeName: "테스트 매장")
+        let cart = CartStore()
+        let paymentRepository = AssertNoConfirmPaymentRepository()
+        let model = PaymentProcessingViewModel(
+            orderId: 77,
+            paymentId: "APP_REVIEW",
+            paymentMethod: .card,
+            totalPrice: 4500,
+            storeName: "테스트 매장",
+            cart: cart,
+            isAppReviewOrder: true,
+            orderRepository: CancellationRepository(latest: order, failure: nil),
+            paymentRepository: paymentRepository
+        )
+
+        await model.submit()
+
+        #expect(model.outcome == .success)
+        #expect(model.completedOrderPickupNumber == 15)
+        #expect(!paymentRepository.wasCalled)
+    }
+
+    @Test func appReviewOrderCompleteScreenSaysNothingWasCharged() {
+        #expect(OrderCompleteView.paymentNotice(isAppReviewOrder: true) == "테스트 결제 · 실제 청구 없음")
+        #expect(OrderCompleteView.paymentNotice(isAppReviewOrder: false) == nil)
+    }
+
     @Test func orderStatusReflectsServerLifecycle() {
         #expect(RemoteOrderRepository.mapStatus("REQUESTED") == .confirming)
         #expect(RemoteOrderRepository.mapStatus("ACCEPTED") == .accepted)
@@ -308,6 +381,21 @@ private struct CancellationRepository: OrderRepository {
     }
 
     func fetchActiveOrderCount() async throws -> Int { 0 }
+}
+
+private final class AssertNoConfirmPaymentRepository: PaymentRepository {
+    private(set) var wasCalled = false
+
+    func confirmPayment(
+        orderId: Int,
+        paymentId: String,
+        method: PaymentMethod,
+        totalPrice: Int,
+        previousFailureCount: Int
+    ) async throws -> PaymentOutcome {
+        wasCalled = true
+        return .success
+    }
 }
 
 private struct LockedLoginRepository: AuthRepository {
