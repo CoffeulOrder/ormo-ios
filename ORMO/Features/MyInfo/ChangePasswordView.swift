@@ -22,7 +22,9 @@ struct ChangePasswordView: View {
                     fieldsView
                 }
             }
-            bottomCTA
+            .safeAreaInset(edge: .bottom) {
+                bottomCTA
+            }
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
@@ -287,12 +289,10 @@ struct ChangePasswordView: View {
             .buttonStyle(.plain)
             .disabled(!viewModel.isFormValid)
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
         .opacity(isBottomCTAVisible ? 1 : 0)
         .offset(y: isBottomCTAVisible ? 0 : 32)
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func confirmTapped() {
