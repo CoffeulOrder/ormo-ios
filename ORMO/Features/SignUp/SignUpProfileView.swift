@@ -23,6 +23,8 @@ struct SignUpProfileView: View {
                         fieldsView
                     }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
                 bottomCTA
             }
             .background(Colors.backgroundDefault.ignoresSafeArea())
@@ -365,12 +367,10 @@ struct SignUpProfileView: View {
             .buttonStyle(.plain)
             .disabled(!viewModel.isCurrentStepValid || isSigningUp)
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
         .opacity(isBottomCTAVisible ? 1 : 0)
         .offset(y: isBottomCTAVisible ? 0 : 32)
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func backTapped() {

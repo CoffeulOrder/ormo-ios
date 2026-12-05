@@ -11,11 +11,6 @@ struct MenuOptionsView: View {
     let onAddedToCart: () -> Void
     let onOrderNow: () -> Void
 
-    // 버튼이 1개든 2개든 한 줄(56px 높이)이라 하단 CTA 전체 높이가 항상 같다(포그40+버튼56+하단여백32).
-    // Bottom CTA가 스크롤 영역 위에 떠 있는 오버레이라, 옵션이 적어 내용이 짧을 때도 마지막 항목이
-    // CTA에 가리지 않도록 스크롤 콘텐츠 맨 아래에 이만큼 여백을 미리 둔다.
-    private let bottomCTAHeight: CGFloat = 128
-
     init(
         storeId: String,
         item: MenuItem,
@@ -45,7 +40,7 @@ struct MenuOptionsView: View {
                                     .id(group.id)
                             }
                         }
-                        .padding(.bottom, bottomCTAHeight)
+                        .padding(.bottom, Spacing.spacing24)
                     }
                     .onChange(of: viewModel.scrollTrigger) {
                         guard let groupId = viewModel.scrollTargetGroupId else { return }
@@ -57,14 +52,16 @@ struct MenuOptionsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            bottomCTA
-
             if viewModel.isSnackbarVisible {
+                // bottomCTA는 이제 safeAreaInset이라, 이 ZStack의 "맨 아래"가 이미 bottomCTA
+                // 바로 위 지점이다 — 보기 좋은 간격만 띄우면 된다(기기별 실측 불필요).
                 snackbar
-                    .padding(.bottom, 97) // 버튼 상단(하단여백32+버튼56=88)에서 9pt 띄움
-                    .ignoresSafeArea(edges: .bottom) // bottomCTA와 같은 기준(화면 끝)으로 맞춰야 버튼과의 9pt 간격이 정확해짐
+                    .padding(.bottom, Spacing.spacing16)
                     .transition(.opacity)
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottomCTA
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
@@ -309,12 +306,10 @@ struct MenuOptionsView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
         .opacity(isBottomCTAVisible ? 1 : 0)
         .offset(y: isBottomCTAVisible ? 0 : 32)
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private var snackbar: some View {

@@ -40,10 +40,11 @@ struct PaymentFailureView: View {
                 .padding(.top, Spacing.spacing56)
 
             Spacer()
-
-            bottomCTA
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .safeAreaInset(edge: .bottom) {
+            bottomCTA
+        }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .ignoresSafeArea(.keyboard)
         .toolbar(.hidden, for: .navigationBar)
@@ -81,10 +82,8 @@ struct PaymentFailureView: View {
                 }
             }
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private enum ActionButtonStyle {

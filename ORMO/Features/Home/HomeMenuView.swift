@@ -44,14 +44,6 @@ private struct NoticeHeightKey: PreferenceKey {
     }
 }
 
-// 메뉴 리스트 위에 떠 있는 하단 바(장바구니 바)의 높이. 0이면 아무것도 떠 있지 않다는 뜻이다.
-private struct BottomOverlayBarHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
-
 struct HomeMenuView: View {
     // 탭 밑줄·탭 줄 스크롤에 쓰는 애니메이션(150~250ms 범위의 ease-out).
     // easeOut은 초반에 이동이 몰려 있어 빠르게(0.2초) 재생하면 "스냅됐다가 슬쩍 더 간다"는
@@ -85,6 +77,11 @@ struct HomeMenuView: View {
     private static let livePanelCloseAnimation = Animation.easeOut(duration: 0.22)
     // "3건 이상이면 화면 60%까지, 넘치면 패널 안에서 스크롤."
     private static let livePanelMaxHeightRatio: CGFloat = 0.6
+    // cartBar(장바구니 바)의 최대 높이 실측값(포그40+여유28+버튼56+하단패딩8+세이프에리어~34).
+    // 장바구니에 담긴 물건이 생기고 없어짐에 따라 바뀌는 실제 측정값을 쓰면, 그 순간 리스트의
+    // 스크롤 여백(bottomInset)이 같이 바뀌어 리스트가 밀려 올라가 보인다. 장바구니 상태와
+    // 무관하게 항상 이 고정값만큼 여백을 미리 reserve해 리스트가 전혀 영향받지 않게 한다.
+    private static let cartBarMaxHeight: CGFloat = 172
 
     @State private var viewModel: HomeMenuViewModel
     @State private var sectionTopOffsets: [HomeMenuViewModel.Section: CGFloat] = [:]
@@ -93,7 +90,6 @@ struct HomeMenuView: View {
     @State private var tabsContentGlobalFrame: CGRect = .zero
     @State private var tabsViewportGlobalFrame: CGRect = .zero
     @State private var listViewportHeight: CGFloat = 0
-    @State private var bottomOverlayBarHeight: CGFloat = 0
     @State private var noticeHeight: CGFloat = 0
     @State private var scrollSpyDebounceToken = 0
     // 프로그램 스크롤 보호(isProgrammaticScrollInProgress)가 풀린 시각 + settleWindow.
@@ -282,21 +278,9 @@ struct HomeMenuView: View {
             // 레이어들과 별개로 맨 위 정렬 + 패딩으로 위치를 맞춘다.
             livePanelOverlay
 
-            Group {
-                if !cart.isEmpty {
-                    cartBar
-                } else {
-                    Color.clear.frame(height: 0)
-                }
+            if !cart.isEmpty {
+                cartBar
             }
-            // 이 바의 실제 높이를 재서, 메뉴 리스트 하단 여백(bottomInset) 계산에 반영한다.
-            // 떠 있는 바가 없으면 0이 보고된다.
-            .background(
-                GeometryReader { geometry in
-                    Color.clear.preference(key: BottomOverlayBarHeightKey.self, value: geometry.size.height)
-                }
-            )
-            .onPreferenceChange(BottomOverlayBarHeightKey.self) { bottomOverlayBarHeight = $0 }
 
             if viewModel.isCartSnackbarVisible {
                 cartSnackbar
@@ -331,31 +315,50 @@ struct HomeMenuView: View {
     }
 
     private var cartBar: some View {
-        Button(action: cartBarTapped) {
-            HStack(spacing: Spacing.spacing8) {
-                Text("\(cart.totalPrice.formatted())원 보기")
-                    .typography(Typography.bodyLgSemibold)
-                    .foregroundStyle(Colors.textOnFill)
+        VStack(spacing: 0) {
+            // Figma "Bottom CTA"의 Top Fog(Scroll Fog, 두께 spacing-40) — 메뉴 리스트가 이
+            // 버튼 바로 아래로 스크롤되어 들어오는 걸 자연스럽게 흐려 보여준다.
+            LinearGradient(
+                colors: [Colors.backgroundDefault.opacity(0), Colors.backgroundDefault],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: Spacing.spacing40)
+            .allowsHitTesting(false)
 
-                Text("\(cart.totalQuantity)")
-                    .typography(Typography.bodySmBold)
-                    .foregroundStyle(Colors.textBrand)
-                    .padding(.horizontal, Spacing.spacing8)
-                    .frame(minWidth: 24)
-                    .frame(height: 24)
-                    // 배지는 다크모드에서도 항상 흰색이어야 해서, 모드에 따라 어두워지는
-                    // backgroundDefault 대신 다크 배리언트가 없는 고정 흰색 fillInverse를 쓴다.
-                    .background(Colors.fillInverse)
-                    .clipShape(Capsule())
+            VStack(spacing: 0) {
+                // 포그 바로 아래가 아니라, 불투명한 흰 배경 여유를 더 둔다 —
+                // 포그의 시작점(위쪽 끝)이 그만큼 더 위로 올라가 보이게 하기 위해서다.
+                Color.clear.frame(height: 28)
+
+                Button(action: cartBarTapped) {
+                    HStack(spacing: Spacing.spacing8) {
+                        Text("\(cart.totalPrice.formatted())원 보기")
+                            .typography(Typography.bodyLgSemibold)
+                            .foregroundStyle(Colors.textOnFill)
+
+                        Text("\(cart.totalQuantity)")
+                            .typography(Typography.bodySmBold)
+                            .foregroundStyle(Colors.textBrand)
+                            .padding(.horizontal, Spacing.spacing8)
+                            .frame(minWidth: 24)
+                            .frame(height: 24)
+                            // 배지는 다크모드에서도 항상 흰색이어야 해서, 모드에 따라 어두워지는
+                            // backgroundDefault 대신 다크 배리언트가 없는 고정 흰색 fillInverse를 쓴다.
+                            .background(Colors.fillInverse)
+                            .clipShape(Capsule())
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .background(Colors.fillBrand)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, Spacing.spacing16)
+                .padding(.bottom, Spacing.spacing8)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 56)
-            .background(Colors.fillBrand)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+            .background(Colors.backgroundDefault)
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, Spacing.spacing16)
-        .padding(.bottom, Spacing.spacing8)
     }
 
     private var cartSnackbar: some View {
@@ -650,10 +653,12 @@ struct HomeMenuView: View {
     }
 
     // 마지막 섹션이 리스트 뷰포트보다 짧을 때만, 그 차이만큼 하단 여백을 둔다.
-    // 뷰포트 높이에서 장바구니 바 등 떠 있는 오버레이의 높이를 먼저 뺀 뒤 계산한다.
+    // 뷰포트 높이에서 장바구니 바의 최대 높이(cartBarMaxHeight, 고정값)를 먼저 뺀 뒤 계산한다.
+    // 장바구니에 실제로 뜬 바의 실측 높이를 쓰지 않는 이유는 위 주석 참고 — 리스트 레이아웃이
+    // 장바구니 상태 변화와 완전히 무관해야 한다.
     private var bottomInset: CGFloat {
         guard let last = viewModel.sections.last, let lastHeight = sectionHeights[last] else { return 0 }
-        let effectiveViewportHeight = max(listViewportHeight - bottomOverlayBarHeight, 0)
+        let effectiveViewportHeight = max(listViewportHeight - Self.cartBarMaxHeight, 0)
         return max(effectiveViewportHeight - lastHeight, 0)
     }
 

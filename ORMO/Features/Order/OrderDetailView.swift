@@ -24,10 +24,6 @@ struct OrderDetailView: View {
     private static let dialogCloseAnimation = Animation.easeOut(duration: 0.15)
     private static let dialogCloseDuration = 0.15
 
-    // 버튼이 1개든 2개든 한 줄(56px 높이)이라 하단 CTA 전체 높이가 항상 같다(포그40+버튼56+하단여백32).
-    // GeometryReader로 매번 재는 대신 고정값을 써서, 측정 전 프레임에 패딩이 모자라 보이는 걸 막는다.
-    private let bottomCTAHeight: CGFloat = 128
-
     private struct StepInfo {
         let label: String
         let time: Date?
@@ -82,19 +78,24 @@ struct OrderDetailView: View {
                         thickDivider
                         paymentInfoSection
                     }
-                    .padding(.bottom, bottomCTAHeight + Spacing.spacing8)
+                    .padding(.bottom, Spacing.spacing8)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            bottomCTA
-
             if let toast {
                 Snackbar(message: toast.message, tone: toast.tone)
-                    .padding(.bottom, bottomCTAHeight + Spacing.spacing16)
+                    .padding(.bottom, Spacing.spacing16)
                     .transition(.opacity.animation(.easeOut(duration: 0.2)))
             }
 
+        }
+        .safeAreaInset(edge: .bottom) {
+            bottomCTA
+        }
+        // safeAreaInset(bottomCTA)보다 나중에 적용해야 팝업이 CTA 위에, 딤도 CTA까지 덮으며 뜬다.
+        // ZStack 안에 넣으면 safeAreaInset이 그 바깥에 별도로 합성돼 팝업이 CTA 아래에 깔렸다.
+        .overlay {
             if isDialogPresented {
                 ZStack {
                     Colors.backgroundDim
@@ -489,10 +490,8 @@ struct OrderDetailView: View {
                 }
             }
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func actionButton(_ title: String, textColor: Color, background: Color, action: @escaping () -> Void) -> some View {

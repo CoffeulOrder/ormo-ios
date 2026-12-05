@@ -25,6 +25,30 @@ struct CartView: View {
                 }
             }
 
+            // 장바구니 마지막 메뉴를 지우면 orderFormContent가 emptyStateContent로 바뀌므로,
+            // 스낵바는 그 안이 아니라 여기(항상 떠 있는 레벨)에 둬야 빈 상태에서도 계속 보인다.
+            if let message = viewModel.cart.removedItemMessage {
+                // bottomCTA는 이제 이 ZStack의 safeAreaInset이라, 이 ZStack의 "맨 아래"가 이미
+                // bottomCTA 바로 위 지점이다 — 보기 좋은 간격만 띄우면 된다(기기별 실측 불필요).
+                // bottomCTA를 장바구니가 비어도 계속 같은 높이로 reserve해 둬야(아래 참고) 이
+                // 기준점이 흔들리지 않는다.
+                removalSnackbar(message)
+                    .padding(.bottom, Spacing.spacing20)
+                    .transition(.opacity)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            // 장바구니가 비어도 bottomCTA를 계속 같은 높이로 깔아 둔다(보이지 않고 누를 수만
+            // 없게) — 그래야 마지막 메뉴를 지워 장바구니가 비는 순간에도 safeAreaInset 높이가
+            // 그대로 유지돼, 위 스낵바가 CTA 있을 때와 같은 자리에 뜬다. 조건부로 안 보여주면
+            // safeAreaInset 자체가 사라지면서 ZStack의 "맨 아래" 기준점이 아래로 내려가 버린다.
+            bottomCTA
+                .opacity(viewModel.cart.isEmpty ? 0 : 1)
+                .allowsHitTesting(!viewModel.cart.isEmpty)
+        }
+        // safeAreaInset(bottomCTA)보다 나중에 적용해야 팝업이 CTA 위에, 딤도 CTA까지 덮으며 뜬다.
+        // ZStack 안에 넣으면 safeAreaInset이 그 바깥에 별도로 합성돼 팝업이 CTA 아래에 깔렸다.
+        .overlay {
             if let alert = viewModel.orderUnavailableAlert {
                 ZStack {
                     Colors.backgroundDim
@@ -45,21 +69,6 @@ struct CartView: View {
                     .compositingGroup()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            // 장바구니 마지막 메뉴를 지우면 orderFormContent가 emptyStateContent로 바뀌므로,
-            // 스낵바는 그 안이 아니라 여기(항상 떠 있는 레벨)에 둬야 빈 상태에서도 계속 보인다.
-            if let message = viewModel.cart.removedItemMessage {
-                // "매장이 주문을 받은 뒤에는 취소할 수 없어요" 문구 상단에서 20pt 위.
-                // bottomCTA의 고정 레이아웃 값으로 직접 계산(비동기로 측정되는 bottomCTAHeight에
-                // 기대면, 아직 측정 전이라 0일 때 음수 패딩이 나와 화면 밖으로 밀려날 수 있다):
-                // 하단여백32 + 메뉴 추가하기(상단패딩4+높이40) + 결제하기 버튼56
-                // + 체크박스 행 하단패딩16 + 체크박스 문구 높이24 + 요청 간격20 = 192
-                // bottomCTA와 같은 좌표 기준(화면 끝)을 쓰도록 ignoresSafeArea를 맞춘다.
-                removalSnackbar(message)
-                    .padding(.bottom, 192)
-                    .ignoresSafeArea(edges: .bottom)
-                    .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.2), value: viewModel.cart.removedItemMessage)
@@ -132,28 +141,20 @@ struct CartView: View {
     }
 
     private var orderFormContent: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                topNavigationBar
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        pickupSection
-                        thickDivider
-                        orderMenuSection
-                        thickDivider
-                        paymentSection
-                    }
-                    // 마지막 결제수단(카카오페이)이 CTA의 불투명한 부분에 가리지 않도록, 화면 맨 아래로부터
-                    // 210pt를 띄운다. bottomCTA 높이를 GeometryReader로 동적 측정해 계산해봤지만 실제
-                    // 기기에서 여전히 가려져(측정 타이밍 문제로 보임), 실측으로 확인한 고정값을 직접 쓴다.
-                    .padding(.bottom, 210)
+        VStack(spacing: 0) {
+            topNavigationBar
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    pickupSection
+                    thickDivider
+                    orderMenuSection
+                    thickDivider
+                    paymentSection
                 }
+                .padding(.bottom, Spacing.spacing24)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-            // 스크롤 콘텐츠 위에 겹쳐야 포그가 실제로 콘텐츠를 흐리게 덮는 효과가 난다.
-            bottomCTA
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var topNavigationBar: some View {
@@ -438,10 +439,8 @@ struct CartView: View {
                 .buttonStyle(.plain)
                 .padding(.top, Spacing.spacing4)
             }
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func removalSnackbar(_ message: String) -> some View {

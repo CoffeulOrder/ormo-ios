@@ -445,11 +445,9 @@ struct LoginView: View {
                 .padding(.horizontal, Spacing.spacing20)
                 .frame(maxWidth: .infinity)
             }
-            .padding(.bottom, Spacing.spacing32)
         }
         .opacity(isBottomCTAVisible ? 1 : 0)
         .offset(y: isBottomCTAVisible ? 0 : 32)
-        .ignoresSafeArea(edges: .bottom)
     }
 }
 

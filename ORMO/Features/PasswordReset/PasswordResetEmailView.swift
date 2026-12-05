@@ -148,12 +148,10 @@ struct PasswordResetEmailView: View {
             .buttonStyle(.plain)
             .disabled(!viewModel.isEmailValid)
             .padding(.horizontal, Spacing.spacing20)
-            .padding(.bottom, Spacing.spacing32)
             .background(Colors.backgroundDefault)
         }
         .opacity(isBottomCTAVisible ? 1 : 0)
         .offset(y: isBottomCTAVisible ? 0 : 32)
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func requestVerificationCode() {
