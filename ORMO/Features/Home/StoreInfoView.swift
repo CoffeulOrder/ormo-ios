@@ -106,7 +106,7 @@ struct StoreInfoView: View {
     private var statusBadgeText: Text {
         switch store.status {
         case .open: Text("영업 중")
-        case .paused(let resumesAtText): Text("잠시 쉬어요 · \(resumesAtText) 재개")
+        case .paused: Text("준비 중")
         case .closed: Text("")
         }
     }
