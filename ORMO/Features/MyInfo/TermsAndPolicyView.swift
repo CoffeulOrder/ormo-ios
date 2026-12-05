@@ -8,8 +8,12 @@ struct TermsAndPolicyView: View {
         VStack(spacing: 0) {
             topNavigationBar
             VStack(alignment: .leading, spacing: 0) {
-                listItem("서비스 이용약관") { router.path.append(HomeRoute.termsDocument(.serviceTerms)) }
-                listItem("개인정보 처리방침") { router.path.append(HomeRoute.termsDocument(.privacyPolicy)) }
+                listItem(TermsDocument.serviceTerms.title) {
+                    router.path.append(HomeRoute.webPage(title: TermsDocument.serviceTerms.title, url: TermsDocument.serviceTerms.webURL))
+                }
+                listItem(TermsDocument.privacyPolicy.title) {
+                    router.path.append(HomeRoute.webPage(title: TermsDocument.privacyPolicy.title, url: TermsDocument.privacyPolicy.webURL))
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

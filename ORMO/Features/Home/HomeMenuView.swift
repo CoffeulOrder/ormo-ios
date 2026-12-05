@@ -182,8 +182,8 @@ struct HomeMenuView: View {
                         LanguageSettingsView()
                     case .termsAndPolicy:
                         TermsAndPolicyView()
-                    case .termsDocument(let document):
-                        TermsFullTextView(document: document)
+                    case .webPage(let title, let url):
+                        WebPageView(title: title, url: url)
                     case .withdraw:
                         WithdrawView(onWithdrawn: { onLogout(nil) })
                     }
