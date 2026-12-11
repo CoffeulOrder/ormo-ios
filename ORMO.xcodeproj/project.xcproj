@@ -24,6 +24,12 @@
       "version": {
         "up-to-next-major-version": "0.2.2",
       },
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/getsentry/sentry-cocoa",
+      "version": {
+        "up-to-next-major-version": "9.0.0",
+      },
     },
   ],
   "files": [
@@ -108,6 +114,12 @@
           "name": "Embed Foundation Extensions",
           "bundle-base-path": "plugins-directory",
         },
+        {
+          "kind": "script",
+          "name": "Upload Debug Symbols to Sentry",
+          "shell": "/bin/sh",
+          "script": "if which sentry-cli >/dev/null; then\n  export SENTRY_ORG=orso-p0\n  export SENTRY_PROJECT=apple-ios\n  sentry-cli debug-files upload --include-sources \"$DWARF_DSYM_FOLDER_PATH\"\nelse\n  echo \"warning: sentry-cli not installed, skipping dSYM upload (brew install getsentry/tools/sentry-cli)\"\nfi\n",
+        },
       ],
       "package-product-members": [
         {
@@ -118,6 +130,10 @@
           "package": "lottie-spm",
           "product-name": "Lottie",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "sentry-cocoa",
+          "product-name": "Sentry",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -125,7 +141,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_ENTITLEMENTS": "ORMO/ORMO.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "2",
+        "CURRENT_PROJECT_VERSION": "9",
         "DEVELOPMENT_TEAM": "ZQGZ46P3B5",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
@@ -245,7 +261,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME": "WidgetBackground",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "2",
+        "CURRENT_PROJECT_VERSION": "9",
         "DEVELOPMENT_TEAM": "ZQGZ46P3B5",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "ORMOWidget/Info.plist",
