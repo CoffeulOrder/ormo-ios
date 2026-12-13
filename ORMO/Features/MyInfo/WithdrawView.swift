@@ -99,10 +99,7 @@ struct WithdrawView: View {
             .frame(height: 56)
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg)
-                    .stroke(
-                        viewModel.isPasswordInvalid ? Colors.borderDanger : Colors.fieldBorder,
-                        lineWidth: viewModel.isPasswordInvalid ? 2 : 1
-                    )
+                    .stroke(fieldBorderColor, lineWidth: viewModel.isPasswordInvalid || isPasswordFocused ? 2 : 1)
             )
 
             if viewModel.isPasswordInvalid {
@@ -114,6 +111,13 @@ struct WithdrawView: View {
         .onChange(of: viewModel.password) {
             viewModel.isPasswordInvalid = false
         }
+    }
+
+    // Figma Text Input 상태 우선순위: Invalid(빨강 2px) > Focused(브랜드 블루 2px) > Enabled(1px).
+    private var fieldBorderColor: Color {
+        if viewModel.isPasswordInvalid { return Colors.borderDanger }
+        if isPasswordFocused { return Colors.fillBrand }
+        return Colors.fieldBorder
     }
 
     private func errorFooter(_ message: String) -> some View {
