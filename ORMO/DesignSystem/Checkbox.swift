@@ -1,8 +1,9 @@
 import SwiftUI
 
 // Figma Checkbox 컴포넌트(Circle 모양, 0개 이상 선택·온오프 겸용) 공통 구현.
-// On: Fill/Brand 원 + 흰 체크. Off: 테두리만(Grey Opacity 300), 체크 표시 없음.
-// 비활성이면 On은 Neutral Weak 배경, Off는 Border/Default 테두리로 바뀐다.
+// On: Fill/Brand 원 + 흰 체크. Off(활성): Fill/Neutral 원 + 흰 체크 — 체크 표시는 항상
+// 보이고 배경색으로만 선택 여부를 구분한다. 비활성이면 On은 Neutral Weak 배경, Off는
+// 테두리만(Border/Default)으로 바뀐다.
 struct Checkbox: View {
     let isSelected: Bool
     var isEnabled: Bool = true
@@ -12,13 +13,13 @@ struct Checkbox: View {
         Circle()
             .fill(fillColor)
             .overlay {
-                if !isSelected {
+                if !isSelected && !isEnabled {
                     Circle()
-                        .strokeBorder(isEnabled ? Colors.fieldBorder : Colors.borderDefault, lineWidth: 2)
+                        .strokeBorder(Colors.borderDefault, lineWidth: 2)
                 }
             }
             .overlay {
-                if isSelected {
+                if isSelected || isEnabled {
                     Image(.checkboxMark)
                         .renderingMode(.template)
                         .resizable()
@@ -39,8 +40,8 @@ struct Checkbox: View {
     }
 
     private var fillColor: Color {
-        guard isSelected else { return Color.clear }
-        return isEnabled ? Colors.fillBrand : Colors.fillNeutralWeak
+        if isSelected { return isEnabled ? Colors.fillBrand : Colors.fillNeutralWeak }
+        return isEnabled ? Colors.fillNeutral : Color.clear
     }
 }
 
