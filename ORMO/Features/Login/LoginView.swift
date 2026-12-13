@@ -10,6 +10,10 @@ struct LoginView: View {
         let email: String
     }
 
+    private struct StudentReverificationCodeRoute: Hashable {
+        let email: String
+    }
+
     var onAuthenticated: () -> Void = {}
     var pendingToastMessage: String? = nil
 
@@ -69,9 +73,14 @@ struct LoginView: View {
                     }
                 }
                 .navigationDestination(for: StudentReverificationRoute.self) { route in
+                    StudentReverificationView(email: route.email) { email in
+                        signUpRouter.path.append(StudentReverificationCodeRoute(email: email))
+                    }
+                }
+                .navigationDestination(for: StudentReverificationCodeRoute.self) { route in
                     VerificationCodeView(email: route.email, purpose: .studentReverification) { token in
                         viewModel.completeStudentReverification(verificationToken: token)
-                        signUpRouter.path.removeLast()
+                        signUpRouter.path = NavigationPath()
                     }
                     .onDisappear(perform: viewModel.cancelStudentReverification)
                 }
@@ -79,7 +88,7 @@ struct LoginView: View {
         }
         .environment(signUpRouter)
         .onChange(of: viewModel.studentReverificationEmail) {
-            if let email = viewModel.studentReverificationEmail {
+            if let email = viewModel.consumeStudentReverificationTrigger() {
                 signUpRouter.path.append(StudentReverificationRoute(email: email))
             }
         }
