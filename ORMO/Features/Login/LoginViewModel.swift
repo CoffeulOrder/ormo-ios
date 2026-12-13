@@ -19,6 +19,7 @@ final class LoginViewModel {
 
     var lockoutRemainingSeconds: Int = 0
     var isLockedOut: Bool { lockoutRemainingSeconds > 0 }
+    var isSubmitEnabled: Bool { !emailLocalPart.isEmpty && !password.isEmpty }
     var isLoginSucceeded = false
     private(set) var isSubmitting = false
     private(set) var studentReverificationEmail: String?
@@ -67,7 +68,7 @@ final class LoginViewModel {
     }
 
     func loginTapped() {
-        guard !isSubmitting else { return }
+        guard !isSubmitting, isSubmitEnabled else { return }
         let email = "\(emailLocalPart)@\(selectedSchoolEmailDomain)"
         // isLockedOut은 메모리 값이라 앱을 강제 종료했다 바로 다시 켜면 false로 돌아온다.
         // 제출 직전에 영구 저장된 잠금도 한 번 더 확인해서, 그 경우에도 우회가 안 되게 한다.

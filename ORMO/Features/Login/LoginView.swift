@@ -406,6 +406,10 @@ struct LoginView: View {
         }
     }
 
+    private var isLoginButtonDisabled: Bool {
+        viewModel.isLockedOut || viewModel.isSubmitting || !viewModel.isSubmitEnabled
+    }
+
     private var bottomCTA: some View {
         VStack(spacing: 0) {
             LinearGradient(
@@ -419,14 +423,14 @@ struct LoginView: View {
                 Button(action: viewModel.loginTapped) {
                     Text(LocalizedStringKey(viewModel.isLockedOut ? viewModel.lockoutCountdownText : "로그인"))
                         .typography(Typography.bodyLgSemibold)
-                        .foregroundStyle(viewModel.isLockedOut || viewModel.isSubmitting ? Colors.textQuaternary : Colors.textOnFill)
+                        .foregroundStyle(isLoginButtonDisabled ? Colors.textQuaternary : Colors.textOnFill)
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .background(viewModel.isLockedOut || viewModel.isSubmitting ? Colors.fillNeutralWeak : Colors.fillBrand)
+                        .background(isLoginButtonDisabled ? Colors.fillNeutralWeak : Colors.fillBrand)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
                 }
                 .buttonStyle(.plain)
-                .disabled(viewModel.isLockedOut || viewModel.isSubmitting)
+                .disabled(isLoginButtonDisabled)
                 .padding(.horizontal, Spacing.spacing20)
 
                 HStack(spacing: Spacing.spacing4) {
