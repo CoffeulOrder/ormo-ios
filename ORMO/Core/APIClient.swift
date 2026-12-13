@@ -1,8 +1,9 @@
 import Foundation
 
 // 인증 토큰이 유효하지 않은 401에서 refreshToken으로 한 번 갱신한다.
-// 갱신도 실패하면(AUTH_003 등) 토큰을 지우고 .sessionExpired를 던진다 —
-// 화면 쪽은 이 에러만 보고 로그인 화면으로 돌려보내면 된다.
+// 갱신도 실패하면(AUTH_003 등) 토큰을 지우고 .sessionExpired를 던진다. 호출한 화면이
+// 이 에러를 직접 잡아 처리할 수도 있지만, SessionMonitor에도 알려서 다른 화면에 있어도
+// RootView가 로그인 화면으로 돌려보낼 수 있게 한다.
 final class APIClient {
     static let shared = APIClient()
 
@@ -53,6 +54,7 @@ final class APIClient {
         guard await refreshAccessToken() else {
             log(endpoint, "401 → 토큰 갱신도 실패, 세션 만료 처리")
             tokenStore.clear()
+            SessionMonitor.shared.markExpired()
             throw APIError.sessionExpired
         }
         let (retryData, _) = try await perform(endpoint)

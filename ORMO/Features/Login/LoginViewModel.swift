@@ -35,7 +35,6 @@ final class LoginViewModel {
     }
 
     private let authRepository: AuthRepository
-    private let verificationCodeRepository: VerificationCodeRepository
     private var studentReverificationPassword: String?
     private let schoolEmailDomainRepository: SchoolEmailDomainRepository
     private var lockedEmail: String?
@@ -44,11 +43,9 @@ final class LoginViewModel {
 
     init(
         authRepository: AuthRepository = AppContainer.shared.authRepository,
-        verificationCodeRepository: VerificationCodeRepository = AppContainer.shared.verificationCodeRepository,
         schoolEmailDomainRepository: SchoolEmailDomainRepository = AppContainer.shared.schoolEmailDomainRepository
     ) {
         self.authRepository = authRepository
-        self.verificationCodeRepository = verificationCodeRepository
         self.schoolEmailDomainRepository = schoolEmailDomainRepository
     }
 
@@ -102,6 +99,13 @@ final class LoginViewModel {
         studentReverificationPassword = nil
     }
 
+    // 트리거를 읽자마자 nil로 되돌린다 — 그래야 같은 이메일로 또 막혀도(0.4.1 화면에서
+    // 뒤로 가 재시도하는 경우) onChange가 "값이 바뀌었다"고 다시 인식해 화면을 띄운다.
+    func consumeStudentReverificationTrigger() -> String? {
+        defer { studentReverificationEmail = nil }
+        return studentReverificationEmail
+    }
+
     private func startLogin(email: String, submittedPassword: String, verificationToken: String? = nil) {
         isSubmitting = true
         Task {
@@ -122,14 +126,11 @@ final class LoginViewModel {
                         passwordErrorMessage = "재학생 인증을 완료하지 못했어요. 다시 로그인해주세요"
                         return
                     }
-                    do {
-                        try await verificationCodeRepository.requestCode(email: email, purpose: .studentReverification)
-                        studentReverificationPassword = submittedPassword
-                        studentReverificationEmail = email
-                        passwordErrorMessage = nil
-                    } catch {
-                        passwordErrorMessage = "인증 메일을 보내지 못했어요. 다시 시도해주세요"
-                    }
+                    // 인증코드 발송은 0.4.1 화면(StudentReverificationView)에서 사용자가
+                    // "인증코드 받기"를 눌렀을 때 한다 — 여기서는 비밀번호만 기억해 둔다.
+                    studentReverificationPassword = submittedPassword
+                    studentReverificationEmail = email
+                    passwordErrorMessage = nil
                     return
                 }
                 if failure.isAccountRestricted {
