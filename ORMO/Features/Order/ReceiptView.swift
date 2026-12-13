@@ -257,13 +257,15 @@ struct ReceiptContent: View {
         .foregroundStyle(color)
     }
 
+    // 간편결제 등으로 카드 번호·할부·승인 번호처럼 서버가 값을 안 내려주는 항목은
+    // 빈 줄 대신 "-"로 보여준다.
     private func receiptRow(_ label: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: Spacing.spacing16) {
             Text(LocalizedStringKey(label))
                 .typography(Typography.bodySmRegular)
                 .foregroundStyle(Colors.textTertiary)
                 .fixedSize()
-            Text(hangulWrapping: value)
+            Text(hangulWrapping: value.isEmpty ? "-" : value)
                 .typography(Typography.bodySmMedium)
                 .foregroundStyle(Colors.textPrimary)
                 .multilineTextAlignment(.trailing)
