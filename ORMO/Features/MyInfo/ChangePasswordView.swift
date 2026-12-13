@@ -122,8 +122,8 @@ struct ChangePasswordView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg)
                     .stroke(
-                        fieldBorderColor(isInvalid: viewModel.isCurrentPasswordInvalid),
-                        lineWidth: fieldBorderWidth(isInvalid: viewModel.isCurrentPasswordInvalid)
+                        fieldBorderColor(isFocused: focusedField == .currentPassword, isInvalid: viewModel.isCurrentPasswordInvalid),
+                        lineWidth: fieldBorderWidth(isFocused: focusedField == .currentPassword, isInvalid: viewModel.isCurrentPasswordInvalid)
                     )
             )
 
@@ -134,12 +134,15 @@ struct ChangePasswordView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func fieldBorderColor(isInvalid: Bool) -> Color {
-        isInvalid ? Colors.borderDanger : Colors.fieldBorder
+    // Figma Text Input 상태 우선순위: Invalid(빨강 2px) > Focused(브랜드 블루 2px) > Enabled(1px).
+    private func fieldBorderColor(isFocused: Bool, isInvalid: Bool) -> Color {
+        if isInvalid { return Colors.borderDanger }
+        if isFocused { return Colors.fillBrand }
+        return Colors.fieldBorder
     }
 
-    private func fieldBorderWidth(isInvalid: Bool) -> CGFloat {
-        isInvalid ? 2 : 1
+    private func fieldBorderWidth(isFocused: Bool, isInvalid: Bool) -> CGFloat {
+        (isFocused || isInvalid) ? 2 : 1
     }
 
     private var newPasswordField: some View {
@@ -176,8 +179,8 @@ struct ChangePasswordView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg)
                     .stroke(
-                        fieldBorderColor(isInvalid: viewModel.isSameAsCurrentPassword),
-                        lineWidth: fieldBorderWidth(isInvalid: viewModel.isSameAsCurrentPassword)
+                        fieldBorderColor(isFocused: focusedField == .newPassword, isInvalid: viewModel.isSameAsCurrentPassword),
+                        lineWidth: fieldBorderWidth(isFocused: focusedField == .newPassword, isInvalid: viewModel.isSameAsCurrentPassword)
                     )
             )
 
@@ -243,8 +246,8 @@ struct ChangePasswordView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Radius.lg)
                     .stroke(
-                        fieldBorderColor(isInvalid: viewModel.isPasswordMismatched),
-                        lineWidth: fieldBorderWidth(isInvalid: viewModel.isPasswordMismatched)
+                        fieldBorderColor(isFocused: focusedField == .confirmation, isInvalid: viewModel.isPasswordMismatched),
+                        lineWidth: fieldBorderWidth(isFocused: focusedField == .confirmation, isInvalid: viewModel.isPasswordMismatched)
                     )
             )
 
