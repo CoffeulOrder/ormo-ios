@@ -135,7 +135,7 @@ struct WithdrawView: View {
 
     private var infoRows: some View {
         VStack(alignment: .leading, spacing: Spacing.spacing12) {
-            infoRow("이름과 이메일은 바로 삭제돼요")
+            infoRow("닉네임과 이메일은 바로 삭제돼요")
             infoRow("주문·결제 기록은 법에 따라 5년 동안 보관해요")
             infoRow("같은 이메일로 다시 가입할 수 있어요")
         }
