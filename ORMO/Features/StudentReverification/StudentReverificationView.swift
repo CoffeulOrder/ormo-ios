@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 // 0.4.1 연간 재인증 안내 — 로그인 시도가 403 AUTH_006(이번 학기 재학생 인증 기록 없음)으로
@@ -118,6 +119,7 @@ struct StudentReverificationView: View {
                     submitTapped()
                 }
                 .focused($isEmailFocused)
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
 
                 Text("@\(viewModel.selectedSchoolEmailDomain)")
                     .foregroundStyle(Colors.textQuaternary)

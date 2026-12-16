@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 import Lottie
 import UserNotifications
@@ -122,6 +123,7 @@ struct OrderCompleteView: View {
             Text("\(pickupNumber)")
                 .typography(Typography.display2xlSemibold)
                 .foregroundStyle(Colors.textPrimary)
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
         }
         .keyframeAnimator(initialValue: FadeUpMotion(translateY: 16), trigger: appeared) { content, motion in
             content

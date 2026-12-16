@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 import PortOneSdk
 
@@ -35,6 +36,11 @@ struct PaymentCheckoutView: View {
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        // 결제창(PortOne)은 Clarity 녹화를 아예 중단해야 한다 — WKWebView 내부라 마스킹으로
+        // 가릴 수도 없고, 명세서도 "녹화 일시 중지 및 대상 제외"로 규정하고 있다. Clarity
+        // 재도입 시 아래 두 줄의 주석을 해제한다.
+        // .onAppear { ClaritySDK.pause() } // TEMP: Clarity 법무 검토 전까지 비활성화
+        // .onDisappear { ClaritySDK.resume() } // TEMP: Clarity 법무 검토 전까지 비활성화
     }
 
     private var request: PaymentRequest {
