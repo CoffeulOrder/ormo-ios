@@ -17,6 +17,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "342CF9E430A9B8A300965A54"
                BuildableName = "ORMO.app"
+               BlueprintName = "ORMO"
                ReferencedContainer = "container:ORMO.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -66,6 +67,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "342CF9E430A9B8A300965A54"
             BuildableName = "ORMO.app"
+            BlueprintName = "ORMO"
             ReferencedContainer = "container:ORMO.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -82,6 +84,7 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "342CF9E430A9B8A300965A54"
             BuildableName = "ORMO.app"
+            BlueprintName = "ORMO"
             ReferencedContainer = "container:ORMO.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 struct OrderDetailView: View {
@@ -161,6 +162,8 @@ struct OrderDetailView: View {
                 .typography(Typography.displayXsSemibold)
                 .foregroundStyle(Colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+                // 픽업 번호가 문장 안에 섞여 있어 문장 전체를 가린다.
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
 
             Text("\(viewModel.order.storeName) ∙ \(Self.dateFormatter.string(from: viewModel.order.paidAt))")
                 .typography(Typography.bodyMdRegular)

@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 struct MyInfoView: View {
@@ -24,6 +25,8 @@ struct MyInfoView: View {
             }
         }
         .background(Colors.backgroundDefault.ignoresSafeArea())
+        // 내 정보 화면은 전체를 가린다(명세서 "5.1.1 내 정보 → 화면 전체").
+        // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
         .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.loadProfileIfNeeded()

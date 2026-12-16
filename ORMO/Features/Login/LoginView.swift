@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 struct LoginView: View {
@@ -272,6 +273,7 @@ struct LoginView: View {
                 .focused($focusedField, equals: .email)
                 .submitLabel(.next)
                 .onSubmit { focusedField = .password }
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
 
                 Text("@\(viewModel.selectedSchoolEmailDomain)")
                     .foregroundStyle(Colors.textQuaternary)
@@ -345,6 +347,9 @@ struct LoginView: View {
                     viewModel.loginTapped()
                 }
                 .typography(Typography.bodyMdRegular)
+                // Clarity는 입력 필드를 자동으로 마스킹하지 않아, 비밀번호가 화면 녹화에
+                // 그대로 노출되지 않도록 직접 마스킹한다.
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
 
                 Button(action: { viewModel.isPasswordVisible.toggle() }) {
                     Image(viewModel.isPasswordVisible ? .eyeIcon : .eyeOffIcon)

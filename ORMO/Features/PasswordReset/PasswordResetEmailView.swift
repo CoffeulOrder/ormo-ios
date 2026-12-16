@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 struct PasswordResetEmailView: View {
@@ -98,6 +99,7 @@ struct PasswordResetEmailView: View {
                 .focused($isEmailFieldFocused)
                 .submitLabel(.done)
                 .onSubmit { isEmailFieldFocused = false }
+                // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
 
                 Text("@\(viewModel.selectedSchoolEmailDomain)")
                     .foregroundStyle(Colors.textQuaternary)

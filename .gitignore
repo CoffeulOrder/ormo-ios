@@ -12,3 +12,4 @@ Config/Secrets.xcconfig
 *.p8
 *.mobileprovision
 .sentryclirc
+ORMO/GoogleService-Info.plist

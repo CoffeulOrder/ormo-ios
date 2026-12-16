@@ -1,3 +1,4 @@
+// import Clarity // TEMP: Clarity 법무 검토 전까지 비활성화
 import SwiftUI
 
 struct VerificationCodeView: View {
@@ -125,6 +126,7 @@ struct VerificationCodeView: View {
             guard !viewModel.isLocked else { return }
             isCodeFieldFocused = true
         }
+        // .clarityMask() // TEMP: Clarity 법무 검토 전까지 비활성화
     }
 
     private func codeBox(at index: Int) -> some View {
