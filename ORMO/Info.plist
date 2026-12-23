@@ -31,52 +31,54 @@
 	<false/>
 	<key>FirebaseAutomaticScreenReportingEnabled</key>
 	<false/>
+	<!-- iOS 27 SDK 로 링크한 앱은 이 목록을 25개까지만 인정한다. 결제에 필요한 앱을 앞 25개에 둔다.
+	     순서를 바꾸거나 추가할 때 결제 앱이 25번째 밖으로 밀리지 않게 할 것. -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>kftc-bankpay</string>
+		<string>kakaotalk</string>
+		<string>naversearchapp</string>
 		<string>ispmobile</string>
+		<string>kb-acp</string>
+		<string>shinhan-sr-ansimclick</string>
+		<string>shc-ansimclick</string>
+		<string>smshinhanansimclick</string>
 		<string>hdcardappcardansimclick</string>
 		<string>smhyundaiansimclick</string>
+		<string>mpocket.online.ansimclick</string>
+		<string>monimopay</string>
+		<string>monimopayauth</string>
+		<string>scardcertiapp</string>
+		<string>cloudpay</string>
+		<string>hanaskcardmobileportal</string>
+		<string>nhallonepayansimclick</string>
+		<string>nonghyupcardansimclick</string>
+		<string>lotteappcard</string>
+		<string>lottesmartpay</string>
+		<string>com.wooricard.wcard</string>
+		<string>wooripay</string>
+		<string>newsmartpib</string>
+		<string>citimobileapp</string>
+		<string>supertoss</string>
+		<string>payco</string>
+		<string>kftc-bankpay</string>
 		<string>hyundaicardappcardid</string>
-		<string>shinhan-sr-ansimclick</string>
 		<string>shinhan-sr-ansimclick-naverpay</string>
 		<string>shinhan-sr-ansimclick-payco</string>
 		<string>shinhan-sr-ansimclick-lpay</string>
-		<string>shinhan-sr-ansimclick-mola</string>
-		<string>smshinhanansimclick</string>
 		<string>smailapp</string>
-		<string>kb-acp</string>
 		<string>kb-auth</string>
 		<string>kb-screen</string>
 		<string>kbbank</string>
 		<string>liivbank</string>
 		<string>newliiv</string>
-		<string>mpocket.online.ansimclick</string>
 		<string>ansimclickscard</string>
 		<string>ansimclickipcollect</string>
 		<string>vguardstart</string>
 		<string>samsungpay</string>
-		<string>scardcertiapp</string>
-		<string>monimopay</string>
-		<string>monimopayauth</string>
-		<string>lottesmartpay</string>
-		<string>lotteappcard</string>
 		<string>lmslpay</string>
 		<string>lpayapp</string>
-		<string>cloudpay</string>
 		<string>hanawalletmembers</string>
 		<string>nhappcardansimclick</string>
-		<string>nonghyupcardansimclick</string>
-		<string>nhallonepayansimclick</string>
-		<string>citispay</string>
-		<string>citicardappkr</string>
-		<string>citimobileapp</string>
-		<string>kakaotalk</string>
-		<string>payco</string>
-		<string>com.wooricard.wcard</string>
-		<string>newsmartpib</string>
-		<string>NewSmartPib</string>
-		<string>supertoss</string>
 		<string>naversearchthirdlogin</string>
 		<string>kakaobank</string>
 		<string>v3mobileplusweb</string>
