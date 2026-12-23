@@ -21,8 +21,10 @@
     }, {
       "kind": "remote",
       "repository": "https://github.com/portone-io/ios-sdk.git",
+      // 0.2.2는 외부 결제 앱을 canOpenURL로 먼저 조회해서, iOS 27에서 카카오페이 등이 무반응이 될 수 있다.
+      // 조회를 없앤 수정(portone-io/ios-sdk#27)이 아직 태그에 없어 커밋으로 고정한다. 다음 정식 버전이 나오면 되돌린다.
       "version": {
-        "up-to-next-major-version": "0.2.2",
+        "revision": "449d4f3fc42a87f0bc5495c17015d04d83cb51be",
       },
     }, {
       "kind": "remote",
