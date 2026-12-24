@@ -96,8 +96,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/portone-io/ios-sdk.git",
       "state" : {
-        "revision" : "77697e3d8c2382699d413f354f6a72d45cc6c707",
-        "version" : "0.2.2"
+        "revision" : "449d4f3fc42a87f0bc5495c17015d04d83cb51be"
       }
     },
     {
