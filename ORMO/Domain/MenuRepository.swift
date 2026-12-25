@@ -12,6 +12,7 @@ struct MenuItem: Identifiable, Hashable {
     let description: String
     let badge: MenuBadge?
     let isSoldOut: Bool
+    var imageUrl: String? = nil
 }
 
 struct MenuCategory: Identifiable, Hashable {

@@ -1196,11 +1196,36 @@ struct HomeMenuView: View {
                     .lineLimit(2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            menuImageFrame(item)
         }
         .opacity(item.isSoldOut ? 0.5 : 1)
         .padding(Spacing.spacing20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Colors.backgroundDefault)
+    }
+
+    // Figma Menu Card · Image Frame(108, radius-14). 사진이 있는 메뉴만 보여주고,
+    // imageUrl이 없는 메뉴는 원래대로(사진 영역 자체를 그리지 않음) 둔다.
+    @ViewBuilder
+    private func menuImageFrame(_ item: MenuItem) -> some View {
+        if let imageUrl = item.imageUrl, let url = URL(string: imageUrl) {
+            ZStack {
+                Colors.fillNeutralWeak
+                AsyncImage(url: url) { phase in
+                    if let image = phase.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        Image(.imagePlaceholderIcon)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 32, height: 32)
+                    }
+                }
+            }
+            .frame(width: 108, height: 108)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.r14))
+        }
     }
 
     @ViewBuilder

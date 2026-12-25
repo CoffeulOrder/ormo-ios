@@ -118,7 +118,7 @@ struct MockMenuRepository: MenuRepository {
 
     private var recentOrders: [MenuItem] {
         [
-            MenuItem(id: "recent-1", name: "아메리카노", price: 4000, description: americano, badge: .popular, isSoldOut: false),
+            MenuItem(id: "recent-1", name: "아메리카노", price: 4000, description: americano, badge: .popular, isSoldOut: false, imageUrl: "https://picsum.photos/seed/ormo-americano/300"),
             MenuItem(id: "recent-2", name: "아메리카노", price: 4000, description: americano, badge: .new, isSoldOut: false),
             MenuItem(id: "recent-3", name: "아메리카노", price: 4000, description: americano, badge: nil, isSoldOut: true)
         ]

@@ -17,6 +17,7 @@ struct RemoteMenuRepository: MenuRepository {
         let name: String
         let description: String?
         let basePrice: Int
+        let imageUrl: String?
         let soldOut: Bool
         let isNew: Bool
     }
@@ -42,6 +43,7 @@ struct RemoteMenuRepository: MenuRepository {
         let name: String
         let description: String?
         let basePrice: Int
+        let imageUrl: String?
         let soldOut: Bool
         let optionGroups: [OptionGroupData]
     }
@@ -94,7 +96,8 @@ struct RemoteMenuRepository: MenuRepository {
             price: detail.basePrice,
             description: detail.description ?? "",
             badge: nil,
-            isSoldOut: detail.soldOut
+            isSoldOut: detail.soldOut,
+            imageUrl: detail.imageUrl
         )
 
         let optionGroups = detail.optionGroups.map { group -> MenuOptionGroup in
@@ -130,7 +133,8 @@ struct RemoteMenuRepository: MenuRepository {
                 price: $0.basePrice,
                 description: $0.description ?? "",
                 badge: $0.isNew ? .new : nil,
-                isSoldOut: $0.soldOut
+                isSoldOut: $0.soldOut,
+                imageUrl: $0.imageUrl
             )
         }
     }
